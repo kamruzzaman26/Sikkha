@@ -33,7 +33,10 @@ jobs:
       - name: Install Playwright
         run: npm install --no-save --prefix "$GITHUB_WORKSPACE/sikkha-nogori" playwright@1.55.0
       - name: Install Chromium
-        run: cd "$GITHUB_WORKSPACE/sikkha-nogori" && npx playwright install --with-deps chromium
+        # GitHub-hosted Ubuntu runners already include the browser system
+        # libraries. Avoid apt via --with-deps: it introduced a DNS-dependent
+        # package-install failure before the actual smoke test could run.
+        run: cd "$GITHUB_WORKSPACE/sikkha-nogori" && npx playwright install chromium
       - name: Wait for website to respond
         run: |
           for attempt in $(seq 1 30); do
