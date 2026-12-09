@@ -154,15 +154,15 @@ begin
 end
 $$;
 
--- The stock view returns only product_id and an in-stock flag. Make it obey
--- the caller's RLS context instead of the view owner's privileges.
+-- Public stock reads expose only product_id and boolean availability.
+-- Keep inventory table privileges private; the view's explicit predicates limit
+-- results to published, non-archived direct-sale products.
 create or replace view public.public_product_stock
-with (security_invoker = true)
+with (security_invoker = false)
 as
 select
   pi.product_id,
-  pi.stock_quantity > 0 as in_stock,
-  least(pi.stock_quantity, 50) as available_copies
+  pi.stock_quantity > 0 as in_stock
 from public.product_inventory pi
 join public.products p on p.id = pi.product_id
 where p.status = 'published'::public.content_status
@@ -170,8 +170,7 @@ where p.status = 'published'::public.content_status
   and p.archived_at is null
   and p.commerce_mode = 'direct';
 
--- Public catalog reads use the anonymous server client. Remove its broad
--- table and column grants and expose only the two columns used by the stock view.
+-- Anonymous users may query the boolean-only view, never the inventory table.
 revoke all privileges on table public.product_inventory from anon;
 
 do $$
