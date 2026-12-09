@@ -193,8 +193,6 @@ begin
 end
 $$;
 
-grant select (product_id, stock_quantity)
-on table public.product_inventory to anon;
 
 drop policy if exists "Public can read stock for published direct products"
 on public.product_inventory;
