@@ -178,7 +178,7 @@ test("public stock disclosure exposes availability only and book UI consumes a b
   assert.match(stockMigration, /revoke all privileges on table public\.product_inventory from anon/i);
   assert.match(bookPage, /select\("in_stock"\)/);
   assert.match(bookPage, /stockAvailable = inventory\.data\?\.in_stock === true/);
-  assert.match(bookPage, />স্টকে আছে<\/span>/);
-  assert.match(bookPage, />স্টক শেষ<\/span>/);
+  assert.match(bookPage, />In Stock<\/span>/);
+  assert.match(bookPage, />Out of Stock<\/span>/);
   assert.doesNotMatch(bookPage, /available_copies|stockQuantity|copies available|only \{stock/i);
 });
