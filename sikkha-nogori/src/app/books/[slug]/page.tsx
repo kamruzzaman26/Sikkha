@@ -217,9 +217,9 @@ async function BookDetails({
           {book.commerceMode === "direct" && stockKnown && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {stockAvailable ? (
-                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-sm font-semibold text-emerald-700">স্টকে আছে</span>
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-sm font-semibold text-emerald-700">In Stock</span>
               ) : (
-                <span className="rounded-full border border-rose-200 bg-rose-50 px-4 py-1.5 text-sm font-semibold text-rose-700">স্টক শেষ</span>
+                <span className="rounded-full border border-rose-200 bg-rose-50 px-4 py-1.5 text-sm font-semibold text-rose-700">Out of Stock</span>
               )}
             </div>
           )}
