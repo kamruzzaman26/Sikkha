@@ -155,7 +155,7 @@ end
 $$;
 
 -- Remove the prior view first because PostgreSQL CREATE OR REPLACE VIEW
--- cannot drop an existing output column (available_copies).
+-- cannot drop a previously exposed output column.
 drop view if exists public.public_product_stock;
 
 -- Public stock reads expose only product_id and boolean availability.
