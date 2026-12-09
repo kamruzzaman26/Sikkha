@@ -7,7 +7,8 @@ export interface SmsGateway {
 }
 
 /** No gateway is configured yet; deliberately safe no-op for preview/local environments. */
-export async function sendOrderSms(_message: SmsMessage): Promise<SmsResult> {
+export async function sendOrderSms(message: SmsMessage): Promise<SmsResult> {
+  void message;
   console.info("[order-sms] skipped: no SMS gateway adapter configured");
   return { accepted: false };
 }
