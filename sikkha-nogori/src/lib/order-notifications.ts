@@ -63,7 +63,8 @@ export async function dispatchOrderEmail(input: NotificationInput): Promise<void
       .insert({ order_id: input.orderId, event_key: eventKey, event_type: input.eventType, channel: "email", status: "sending", attempts: 1 })
       .select("id")
       .maybeSingle();
-    if (claimError?.code === "23505") return; // Already claimed: at-most-once delivery.\n    if (claimError) throw claimError;
+    if (claimError?.code === "23505") return; // Already claimed: at-most-once delivery.
+    if (claimError) throw claimError;
     if (!claimed) return; // Unique event_key means another invocation already claimed/sent it.
 
     const { general } = await getSiteSettings();
