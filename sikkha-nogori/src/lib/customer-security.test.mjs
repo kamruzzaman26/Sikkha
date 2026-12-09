@@ -159,3 +159,26 @@ test("customer signup enforces the agreed 8-character password minimum in server
   assert.doesNotMatch(loginPage, /minLength=\{12\}/);
   assert.doesNotMatch(registerPage, /minLength=\{12\}/);
 });
+
+test("public stock disclosure exposes availability only and book UI consumes a boolean", async () => {
+  const stockMigration = await readFile(
+    new URL("../../../supabase/migrations/20261111170000_security_advisor_hardening.sql", import.meta.url),
+    "utf8",
+  );
+  const bookPage = await readFile(
+    new URL("../app/books/[slug]/page.tsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(stockMigration, /drop view if exists public\.public_product_stock;[\s\S]*create or replace view public\.public_product_stock/i);
+  assert.match(stockMigration, /grant select on public\.public_product_stock to anon, authenticated/i);
+  assert.match(stockMigration, /create or replace view public\.public_product_stock[\s\S]+security_invoker = false/i);
+  assert.match(stockMigration, /pi\.stock_quantity > 0 as in_stock/i);
+  assert.doesNotMatch(stockMigration, /available_copies|grant select \(product_id, stock_quantity\)[\s\S]*to anon/i);
+  assert.match(stockMigration, /revoke all privileges on table public\.product_inventory from anon/i);
+  assert.match(bookPage, /select\("in_stock"\)/);
+  assert.match(bookPage, /stockAvailable = inventory\.data\?\.in_stock === true/);
+  assert.match(bookPage, />In Stock<\/span>/);
+  assert.match(bookPage, />Out of Stock<\/span>/);
+  assert.doesNotMatch(bookPage, /available_copies|stockQuantity|copies available|only \{stock/i);
+});
