@@ -10,9 +10,9 @@ test("order notifications use durable unique event claims and service role only"
   assert.match(migration, /revoke all on public\.order_notification_events from public, anon, authenticated/i);
   assert.match(migration, /grant all on public\.order_notification_events to service_role/i);
   assert.match(notificationModule, /createSupabaseServiceRoleClient/);
-  assert.match(module, /Idempotency-Key/);
-  assert.match(module, /dispatch failed; order workflow remains unaffected/);
-  assert.match(module, /getSiteSettings/);
-  assert.match(module, /RESEND_API_KEY/);
-  assert.match(module, /ORDER_EMAIL_FROM/);
+  assert.match(notificationModule, /Idempotency-Key/);
+  assert.match(notificationModule, /dispatch failed; order workflow remains unaffected/);
+  assert.match(notificationModule, /getSiteSettings/);
+  assert.match(notificationModule, /RESEND_API_KEY/);
+  assert.match(notificationModule, /ORDER_EMAIL_FROM/);
 });
