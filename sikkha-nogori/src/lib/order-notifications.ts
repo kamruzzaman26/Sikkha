@@ -48,7 +48,7 @@ export async function dispatchOrderEmail(input: NotificationInput): Promise<void
     return;
   }
 
-  let admin;
+  let admin: ReturnType<typeof createSupabaseServiceRoleClient>;
   try {
     admin = createSupabaseServiceRoleClient();
   } catch {
