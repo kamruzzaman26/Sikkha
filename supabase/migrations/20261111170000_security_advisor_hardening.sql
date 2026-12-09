@@ -154,6 +154,10 @@ begin
 end
 $$;
 
+-- Remove the prior view first because PostgreSQL CREATE OR REPLACE VIEW
+-- cannot drop an existing output column (available_copies).
+drop view if exists public.public_product_stock;
+
 -- Public stock reads expose only product_id and boolean availability.
 -- Keep inventory table privileges private; the view's explicit predicates limit
 -- results to published, non-archived direct-sale products.
@@ -169,6 +173,11 @@ where p.status = 'published'::public.content_status
   and p.is_published = true
   and p.archived_at is null
   and p.commerce_mode = 'direct';
+
+-- DROP VIEW resets its ACL. Re-establish only public read access to the
+-- filtered boolean-only view; do not grant inventory table access.
+revoke all on public.public_product_stock from public, anon, authenticated;
+grant select on public.public_product_stock to anon, authenticated;
 
 -- Anonymous users may query the boolean-only view, never the inventory table.
 revoke all privileges on table public.product_inventory from anon;
