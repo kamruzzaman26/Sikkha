@@ -203,7 +203,7 @@ async function BookDetails({
             </section>
           </div>
 
-          {isDirectProduct && showDelivery && stockQuantity !== 0 && <DeliveryBox inside={deliveryInside} outside={deliveryOutside} note={deliveryNote} />}
+          {isDirectProduct && showDelivery && (!stockKnown || stockAvailable) && <DeliveryBox inside={deliveryInside} outside={deliveryOutside} note={deliveryNote} />}
 
           <div className="mt-4 grid grid-cols-3 items-stretch">
             <a href="#book-feedback" className="flex min-h-12 flex-col items-center justify-center gap-0.5 px-2 text-sm font-medium text-slate-700 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
@@ -260,7 +260,7 @@ async function BookDetails({
           <span aria-hidden="true">←</span> Back to all books
         </Link>
 
-        {((isDirectProduct && stockQuantity !== 0) || primaryAffiliateLink) && (
+        {((isDirectProduct && (!stockKnown || stockAvailable)) || primaryAffiliateLink) && (
           <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 border-t border-slate-200 bg-white p-2.5 shadow-[0_-6px_20px_rgba(15,23,42,0.12)] sm:hidden">
             {isDirectProduct && book.productId ? (
               <div className="grid grid-cols-2 gap-2.5">
