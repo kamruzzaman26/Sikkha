@@ -12,6 +12,7 @@ import {
   verifyCurrentUserIsAdmin,
 } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { resolveAdminLanding } from "@/lib/admin-login-redirect.mjs";
 
 const partnerValues = ["rokomari", "10_minute_school"] as const;
 type AffiliatePartner = (typeof partnerValues)[number];
@@ -95,7 +96,27 @@ export async function loginAdmin(formData: FormData) {
     redirect("/admin/login?error=unauthorized");
   }
 
-  redirect("/admin");
+  const { data: staff, error: staffError } = await supabase.from("staff_roles").select("staff_role").eq("user_id", user.id).maybeSingle();
+  if (staffError) throw new Error("Unable to verify staff role.", { cause: staffError });
+  let hasDashboard = !staff;
+  let hasProducts = !staff;
+  if (staff) {
+    const [dashboardPermission, productsPermission] = await Promise.all([
+      supabase.rpc("has_permission", { p_permission: "view_reports" }),
+      supabase.rpc("has_permission", { p_permission: "manage_products" }),
+    ]);
+    if (dashboardPermission.error || productsPermission.error) throw new Error("Unable to verify landing permissions.", { cause: dashboardPermission.error ?? productsPermission.error });
+    hasDashboard = dashboardPermission.data === true;
+    hasProducts = productsPermission.data === true;
+  }
+  const requestedDestination = getFormValue(formData, "next") || getFormValue(formData, "redirectTo");
+  const destination = resolveAdminLanding({ requestedDestination, hasDashboard, hasProducts });
+  if (!destination) {
+    const { error: signOutError } = await supabase.auth.signOut();
+    if (signOutError) throw new Error("Unable to sign out account without an authorized admin page.", { cause: signOutError });
+    redirect("/admin/login?error=unauthorized");
+  }
+  redirect(destination);
 }
 
 export async function logoutAdmin() {
