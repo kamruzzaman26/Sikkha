@@ -1,5 +1,8 @@
-/** Sync non-deleted affiliate rows without changing their activation state. */
+/** Sync live affiliate rows without changing activation state or resurrecting deleted links. */
 export function planAffiliateLinkSync(rows) {
   const syncable = rows.filter((row) => row.deleted_at == null);
-  return { updateIds: syncable.map((row) => row.id), createActive: syncable.length === 0 };
+  return {
+    updateIds: syncable.map((row) => row.id),
+    createActive: rows.length === 0,
+  };
 }
