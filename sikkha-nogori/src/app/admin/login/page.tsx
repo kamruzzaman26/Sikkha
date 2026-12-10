@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { loginAdmin } from "@/app/admin/actions";
 import { SubmitButton } from "@/components/submit-button";
+import { normalizeAdminRedirect } from "@/lib/admin-login-redirect.mjs";
 
 export const metadata: Metadata = {
   title: "Admin Login | Sikkha Nogori",
@@ -25,6 +26,8 @@ async function AdminLoginContent({
     errorValue && Object.hasOwn(loginMessages, errorValue)
       ? loginMessages[errorValue]
       : undefined;
+  const rawRedirect = Array.isArray(params.next) ? params.next[0] : params.next ?? (Array.isArray(params.redirectTo) ? params.redirectTo[0] : params.redirectTo);
+  const safeRedirect = normalizeAdminRedirect(rawRedirect);
 
   return (
     <main lang="en" className="flex min-h-screen items-center justify-center bg-[#eef2f8] px-5 py-10 text-slate-900">
@@ -51,6 +54,7 @@ async function AdminLoginContent({
         )}
 
         <form action={loginAdmin} className="mt-6 grid gap-4">
+          {safeRedirect && <input type="hidden" name="next" value={safeRedirect} />}
           <div>
             <label
               htmlFor="admin-email"
