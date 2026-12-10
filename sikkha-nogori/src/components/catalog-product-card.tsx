@@ -5,14 +5,17 @@ import type { CatalogProduct, PublishedProductType } from "@/lib/catalog";
 import { AddToCartButton } from "@/components/add-to-cart-button";
 import { RatingStars } from "@/components/rating-stars";
 import { StockLabel } from "@/components/stock-label";
+import { getActiveAffiliateLinks } from "@/lib/supabase/affiliate-links";
 
 /** Compact catalog card: cover, title, brand/author, rating, stock, price + discount, one CTA. */
-export function CatalogProductCard({
+export async function CatalogProductCard({
   product,
 }: {
   product: CatalogProduct;
   productType?: PublishedProductType;
 }) {
+  const affiliateLinks = product.commerce_mode === "affiliate" ? await getActiveAffiliateLinks(product.slug) : null;
+  const affiliateLink = affiliateLinks?.[0] ?? null;
   const discountPercent =
     product.price !== null &&
     product.list_price !== null &&
@@ -92,6 +95,10 @@ export function CatalogProductCard({
         <div className="mt-auto pt-2.5">
           {isDirect && product.price !== null ? (
             <AddToCartButton productId={product.id} />
+          ) : affiliateLink ? (
+            <a href={affiliateLink.url} target="_blank" rel="noopener noreferrer sponsored" className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-sky-50 px-3 py-2 text-center text-sm font-bold text-blue-700 transition hover:bg-blue-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+              {affiliateLink.partner === "rokomari" ? "রকমারিতে কিনুন" : affiliateLink.partner === "10_minute_school" ? "10 Minute School-এ কিনুন" : "পার্টনারের সাইটে কিনুন"}
+            </a>
           ) : (
             <Link
               href={`/products/${product.slug}`}
