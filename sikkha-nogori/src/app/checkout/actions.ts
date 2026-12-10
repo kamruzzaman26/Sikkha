@@ -7,6 +7,7 @@ import { parseCheckoutForm } from "@/lib/order-workflow.mjs";
 import { requireCustomer } from "@/lib/supabase/auth";
 import { getPublicSiteOrigin } from "@/lib/supabase/env";
 import { getShippingCharge, getShippingCharges, isShippingZone } from "@/lib/shipping-fee.mjs";
+import { dispatchOrderEmail } from "@/lib/order-notifications";
 
 function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
@@ -111,6 +112,16 @@ export async function placeOrder(formData: FormData) {
   if (savedOrderError || !savedOrder) {
     throw new Error("Unable to load the newly created order.", { cause: savedOrderError });
   }
+
+  // Best-effort confirmation email: never block checkout on mail delivery/configuration.
+  const { data: { user: orderCustomer } } = await supabase.auth.getUser();
+  await dispatchOrderEmail({
+    orderId,
+    eventType: "order_created",
+    customerEmail: orderCustomer?.email,
+    orderNumber: orderId.slice(0, 8).toUpperCase(),
+    amount: savedOrder.total_amount,
+  });
 
   if (savedOrder.payment_method_type === "gateway") {
     if (savedOrder.payment_status === "verified") {
