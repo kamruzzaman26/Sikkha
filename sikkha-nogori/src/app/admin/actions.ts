@@ -933,7 +933,7 @@ export async function saveProduct(formData: FormData) {
     }
     if (courseAffiliateFields && validatedCourseAffiliateUrl) {
       const { data: currentLinks, error: currentLinksError } = await supabase
-        .from("affiliate_links").select("id").eq("product_id", id).is("deleted_at", null);
+        .from("affiliate_links").select("id, deleted_at").eq("product_id", id);
       if (currentLinksError) throw new Error("Course saved, but affiliate links could not be loaded.", { cause: currentLinksError });
       const syncPlan = planAffiliateLinkSync(currentLinks ?? []);
       if (!syncPlan.createActive) {
