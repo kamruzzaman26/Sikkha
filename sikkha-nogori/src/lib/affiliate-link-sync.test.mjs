@@ -10,7 +10,10 @@ test("sync includes non-deleted active and inactive rows without toggling status
   ]), { updateIds: ["active", "inactive"], createActive: false });
 });
 
-test("create a new active row only when no non-deleted link exists", () => {
-  assert.deepEqual(planAffiliateLinkSync([{ id: "deleted", deleted_at: "2026-01-01" }]), { updateIds: [], createActive: true });
+test("do not create a replacement active link when only soft-deleted rows exist", () => {
+  assert.deepEqual(planAffiliateLinkSync([{ id: "deleted", deleted_at: "2026-01-01" }]), { updateIds: [], createActive: false });
+});
+
+test("create a new active row only for a product with no affiliate rows", () => {
   assert.deepEqual(planAffiliateLinkSync([]), { updateIds: [], createActive: true });
 });
