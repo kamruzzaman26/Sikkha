@@ -97,6 +97,7 @@ type ProductFormValue = {
   is_published?: boolean;
   archived_at?: string | null;
 };
+type CourseAffiliatePrefill = { partner: string; url: string };
 
 type CategoryOption = { id: string; label: string; group: string };
 type EntityKind = "authors" | "publishers" | "brands" | "creators";
@@ -158,6 +159,7 @@ function ProductForm({
   defaultProductType = "book",
   defaultCommerceMode = "",
   courseAffiliateFields = false,
+  courseAffiliateLink,
   categoryOptions = [],
   selectedCategoryIds = [],
   primaryCategoryId = "",
@@ -171,6 +173,7 @@ function ProductForm({
   defaultProductType?: string;
   defaultCommerceMode?: "" | "affiliate" | "direct";
   courseAffiliateFields?: boolean;
+  courseAffiliateLink?: CourseAffiliatePrefill | null;
   categoryOptions?: CategoryOption[];
   selectedCategoryIds?: string[];
   primaryCategoryId?: string;
@@ -288,14 +291,14 @@ function ProductForm({
           <input type="hidden" name="courseAffiliateFields" value="1" />
           <div>
             <label htmlFor={`${idPrefix}-affiliate-partner`} className="mb-2 block text-sm font-semibold text-slate-700">Affiliate Provider</label>
-            <select id={`${idPrefix}-affiliate-partner`} name="courseAffiliatePartner" required defaultValue="10_minute_school" className={inputClass}>
+            <select id={`${idPrefix}-affiliate-partner`} name="courseAffiliatePartner" required defaultValue={courseAffiliateLink?.partner ?? "10_minute_school"} className={inputClass}>
               <option value="10_minute_school">10 Minute School</option>
               <option value="rokomari">Rokomari</option>
             </select>
           </div>
           <div>
             <label htmlFor={`${idPrefix}-affiliate-url`} className="mb-2 block text-sm font-semibold text-slate-700">Approved Affiliate URL</label>
-            <input id={`${idPrefix}-affiliate-url`} name="courseAffiliateUrl" type="url" inputMode="url" required maxLength={2048} placeholder="https://..." className={inputClass} />
+            <input id={`${idPrefix}-affiliate-url`} name="courseAffiliateUrl" type="url" inputMode="url" required maxLength={2048} placeholder="https://..." defaultValue={courseAffiliateLink?.url ?? ""} className={inputClass} />
           </div>
           <p className="text-xs leading-5 text-slate-600 md:col-span-2">The URL is checked against the selected provider’s approved domain before the course and affiliate link are saved.</p>
         </section>
@@ -774,6 +777,10 @@ async function AdminContent({
       : undefined;
   const products = productsResult.data;
   const links = linksResult.data;
+  const courseAffiliateByProduct = new Map<string, CourseAffiliatePrefill>();
+  for (const link of [...(links ?? [])].sort((a, b) => Number(b.is_active) - Number(a.is_active))) {
+    if (link.product_id && !courseAffiliateByProduct.has(link.product_id)) courseAffiliateByProduct.set(link.product_id, { partner: link.partner, url: link.url });
+  }
   const deletedLinks = deletedLinksResult.data;
   const productQueryValue = Array.isArray(params.productQuery)
     ? params.productQuery[0]
@@ -1145,6 +1152,8 @@ async function AdminContent({
                                     product={product}
                                     idPrefix={`product-${product.id}`}
                                     productTypes={productTypes}
+                                    courseAffiliateFields={product.product_type === "course" && product.commerce_mode === "affiliate"}
+                                    courseAffiliateLink={courseAffiliateByProduct.get(product.id) ?? null}
                                     categoryOptions={categoryOptions}
                                     selectedCategoryIds={selectedByProduct.get(product.id) ?? []}
                                     primaryCategoryId={primaryByProduct.get(product.id) ?? ""}
