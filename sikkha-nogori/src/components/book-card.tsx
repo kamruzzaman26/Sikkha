@@ -104,7 +104,7 @@ export default function BookCard({
             <a
               href={buyLink.url}
               target="_blank"
-              rel="sponsored nofollow noopener noreferrer"
+              rel="noopener noreferrer sponsored"
               className={ctaClass}
             >
               {partnerLabel(buyLink.partner)}
