@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { parseAffiliateUrl } from "@/lib/affiliate-url.mjs";
+import { planAffiliateLinkSync } from "@/lib/affiliate-link-sync.mjs";
 import { parseProductImageUrl } from "@/lib/product-image-url.mjs";
 import {
   logActivity,
@@ -929,6 +930,25 @@ export async function saveProduct(formData: FormData) {
     }
     if (entityRelationsSubmitted) {
       await syncProductEntityRelations(supabase, id, entitySelections, entityPrimaryIds);
+    }
+    if (courseAffiliateFields && validatedCourseAffiliateUrl) {
+      const { data: currentLinks, error: currentLinksError } = await supabase
+        .from("affiliate_links").select("id").eq("product_id", id).is("deleted_at", null);
+      if (currentLinksError) throw new Error("Course saved, but affiliate links could not be loaded.", { cause: currentLinksError });
+      const syncPlan = planAffiliateLinkSync(currentLinks ?? []);
+      if (!syncPlan.createActive) {
+        for (const currentLinkId of syncPlan.updateIds) {
+          const { error: syncError } = await supabase.from("affiliate_links")
+            .update({ partner: courseAffiliatePartner, url: validatedCourseAffiliateUrl })
+            .eq("id", currentLinkId).is("deleted_at", null);
+          if (syncError) throw new Error("Course saved, but an affiliate link could not be synchronized.", { cause: syncError });
+        }
+      } else {
+        const { error: createLinkError } = await supabase.from("affiliate_links").insert({
+          product_id: id, partner: courseAffiliatePartner, url: validatedCourseAffiliateUrl, is_active: true,
+        });
+        if (createLinkError) throw new Error("Course saved, but its affiliate link could not be created.", { cause: createLinkError });
+      }
     }
     if (!oldProduct || Number(oldProduct.price ?? -1) !== Number(price ?? -1) || Number(oldProduct.cost_price ?? -1) !== Number(costPrice ?? -1)) {
       const { data: { user } } = await supabase.auth.getUser();
