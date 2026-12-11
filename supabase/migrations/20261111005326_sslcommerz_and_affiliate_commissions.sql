@@ -434,6 +434,7 @@ set search_path = ''
 as $$
 declare
   payment_row record;
+  payment_order_id uuid;
   event_key_value text;
 begin
   if coalesce(auth.jwt()->>'role','') <> 'service_role' then
@@ -457,6 +458,27 @@ begin
   on conflict (provider_code,event_key) do nothing;
   if not found then
     return true;
+  end if;
+
+  select order_id into payment_order_id
+  from public.payment_transactions
+  where merchant_reference = p_merchant_reference
+    and provider_code = 'sslcommerz';
+  if not found then
+    update public.payment_webhook_events
+    set processing_status='ignored', safe_error_code='transaction_not_found',
+      processed_at=now()
+    where provider_code='sslcommerz' and event_key=event_key_value;
+    return false;
+  end if;
+
+  perform 1 from public.orders where id = payment_order_id for update;
+  if not found then
+    update public.payment_webhook_events
+    set processing_status='ignored', safe_error_code='order_not_found',
+      processed_at=now()
+    where provider_code='sslcommerz' and event_key=event_key_value;
+    return false;
   end if;
 
   select * into payment_row
@@ -516,16 +538,26 @@ begin
       status=case when status='pending' then 'confirmed' else status end,
       updated_at=now()
     where id=payment_row.order_id and payment_status='awaiting';
-  elsif p_provider_status = 'FAILED' then
-    update public.payment_transactions set status='failed', updated_at=now()
-    where id=payment_row.id and status <> 'paid';
-    update public.orders set payment_status='failed', updated_at=now()
-    where id=payment_row.order_id and payment_status='awaiting';
-  elsif p_provider_status = 'CANCELLED' then
-    update public.payment_transactions set status='cancelled', updated_at=now()
-    where id=payment_row.id and status <> 'paid';
-    update public.orders set payment_status='cancelled', updated_at=now()
-    where id=payment_row.order_id and payment_status='awaiting';
+  elsif p_provider_status in ('FAILED','CANCELLED') then
+    update public.payment_transactions
+    set status=case when p_provider_status='FAILED' then 'failed' else 'cancelled' end,
+      updated_at=now()
+    where id=payment_row.id and status in ('initiated','pending');
+
+    if found then
+      update public.orders
+      set payment_status=case when p_provider_status='FAILED' then 'failed' else 'cancelled' end,
+        updated_at=now()
+      where id=payment_row.order_id
+        and payment_status='awaiting'
+        and not exists (
+          select 1
+          from public.payment_transactions newer
+          where newer.order_id=payment_row.order_id
+            and newer.id <> payment_row.id
+            and (newer.created_at, newer.id) > (payment_row.created_at, payment_row.id)
+        );
+    end if;
   end if;
 
   update public.payment_webhook_events
