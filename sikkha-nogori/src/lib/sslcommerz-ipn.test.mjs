@@ -19,10 +19,13 @@ test("parses a well-formed BDT IPN without treating it as proof of payment", () 
       bank_tran_id: "BANK-123",
     }).toString(),
   );
+
   assert.ok(parsed);
+  assert.equal(parsed.merchantReference, reference);
   assert.equal(parsed.status, "VALID");
   assert.equal(parsed.amount, 1250);
   assert.equal(parsed.currency, "BDT");
+  assert.equal(parsed.providerTransactionId, "BANK-123");
 });
 
 test("rejects malformed references, amounts, and non-BDT notifications", () => {
@@ -41,7 +44,7 @@ test("rejects malformed references, amounts, and non-BDT notifications", () => {
   }
 });
 
-test("accepts provider-validated success only for an exact transaction match", () => {
+test("accepts provider-validated success only when reference, amount, currency and risk match", () => {
   const valid = {
     status: "VALID",
     tran_id: reference,
@@ -51,19 +54,69 @@ test("accepts provider-validated success only for an exact transaction match", (
     risk_level: "0",
   };
   assert.equal(isValidSslcommerzSuccess(valid, transaction, reference), true);
-  assert.equal(isValidSslcommerzSuccess({ ...valid, amount: "1250.01" }, transaction, reference), false);
-  assert.equal(isValidSslcommerzSuccess({ ...valid, tran_id: "OTHER" }, transaction, reference), false);
-  assert.equal(isValidSslcommerzSuccess({ ...valid, currency: "USD" }, transaction, reference), false);
-  assert.equal(isValidSslcommerzSuccess({ ...valid, risk_level: "1" }, transaction, reference), false);
-  assert.equal(isValidSslcommerzSuccess({ ...valid, val_id: "" }, transaction, reference), false);
-  assert.equal(isValidSslcommerzSuccess({ ...valid, val_id: 123 }, transaction, reference), false);
+  assert.equal(
+    isValidSslcommerzSuccess({ ...valid, amount: "1250.01" }, transaction, reference),
+    false,
+  );
+  assert.equal(
+    isValidSslcommerzSuccess({ ...valid, tran_id: "OTHER-REFERENCE" }, transaction, reference),
+    false,
+  );
+  assert.equal(
+    isValidSslcommerzSuccess({ ...valid, currency: "USD" }, transaction, reference),
+    false,
+  );
+  assert.equal(
+    isValidSslcommerzSuccess({ ...valid, risk_level: "1" }, transaction, reference),
+    false,
+  );
+  assert.equal(
+    isValidSslcommerzSuccess({ ...valid, val_id: "" }, transaction, reference),
+    false,
+  );
+  assert.equal(
+    isValidSslcommerzSuccess({ ...valid, val_id: 123 }, transaction, reference),
+    false,
+  );
+  assert.equal(
+    isValidSslcommerzSuccess({ ...valid, status: "FAILED" }, transaction, reference),
+    false,
+  );
+  assert.equal(
+    isValidSslcommerzSuccess({ ...valid, amount: "not-a-number" }, transaction, reference),
+    false,
+  );
 });
 
-test("accepts failure and cancellation only after a matching provider status query", () => {
+test("accepts failed and cancelled notifications only after matching provider status query", () => {
   for (const status of ["FAILED", "CANCELLED"]) {
-    const queried = { status, tran_id: reference, amount: "1250.00", currency: "BDT" };
+    const queried = {
+      status,
+      tran_id: reference,
+      amount: "1250.00",
+      currency: "BDT",
+    };
     assert.equal(isValidSslcommerzFailure(queried, transaction, reference, status), true);
-    assert.equal(isValidSslcommerzFailure({ ...queried, status: "VALID" }, transaction, reference, status), false);
-    assert.equal(isValidSslcommerzFailure({ ...queried, amount: "1251" }, transaction, reference, status), false);
+    assert.equal(
+      isValidSslcommerzFailure({ ...queried, status: "VALID" }, transaction, reference, status),
+      false,
+    );
+    assert.equal(
+      isValidSslcommerzFailure({ ...queried, amount: "1251" }, transaction, reference, status),
+      false,
+    );
+    assert.equal(
+      isValidSslcommerzFailure({ ...queried, tran_id: "OTHER" }, transaction, reference, status),
+      false,
+    );
   }
+  assert.equal(
+    isValidSslcommerzFailure(
+      { status: "FAILED", tran_id: reference, amount: "1250", currency: "BDT" },
+      transaction,
+      reference,
+      "VALID",
+    ),
+    false,
+  );
 });

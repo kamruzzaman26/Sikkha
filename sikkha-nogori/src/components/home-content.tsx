@@ -1,3 +1,4 @@
+import { HomeMerchandising } from "@/components/home-merchandising";
 import { CatalogProductCard } from "@/components/catalog-product-card";
 import Image from "next/image";
 import Link from "next/link";
@@ -13,6 +14,8 @@ import {
 import { getActiveAffiliateLinkMap } from "@/lib/supabase/affiliate-links";
 import type { PublicAffiliateLink } from "@/lib/supabase/affiliate-links";
 import { createSupabasePublicServerClient } from "@/lib/supabase/server";
+import { connection } from "next/server";
+import { getHomeCategoryHref } from "@/lib/category-routing.mjs";
 
 const slides = [
   { title: "বই ও প্রয়োজনীয় পণ্য", text: "পড়াশোনা, জ্ঞানচর্চা ও দৈনন্দিন কেনাকাটা—এক জায়গায়", cta: "এখনই ঘুরে দেখুন", href: "/books", tone: "from-emerald-700 to-emerald-950" },
@@ -22,9 +25,10 @@ const slides = [
 
 type HomeConfig = { show_categories?: boolean; show_new_arrivals?: boolean; show_deals?: boolean; categories_title?: string; new_arrivals_title?: string; deals_title?: string };
 type Banner = { title: string; text: string; cta: string; href: string; tone: string; active: boolean };
-type HomeCategory = { id: string; name: string; category_group: "books" | "products" | "electronics"; sort_order: number | null };
+type HomeCategory = { id: string; name: string; category_group: "books" | "products" | "electronics" | "courses"; sort_order: number | null };
 
 const categoryIcons: { test: RegExp; icon: string }[] = [
+  { test: /course|কোর্স|class|ক্লাস|skill/i, icon: "🎓" },
   { test: /book|বই|ebook|ই-বুক/i, icon: "📚" },
   { test: /audio|অডিও|sound/i, icon: "🎧" },
   { test: /stationery|স্টেশনারি|কলম/i, icon: "✏️" },
@@ -76,7 +80,7 @@ async function loadCategoryTiles(): Promise<HomeCategory[]> {
       .select("id, name, category_group, sort_order")
       .eq("is_active", true)
       .is("parent_id", null)
-      .in("category_group", ["books", "products", "electronics"])
+      .in("category_group", ["books", "products", "electronics", "courses"])
       .order("sort_order")
       .limit(40);
     if (error || !data || data.length === 0) {
@@ -193,6 +197,8 @@ function CollectionBlock({ title, books }: { title: string; books: Book[] }) {
 }
 
 export default async function HomeContent({ searchParams }: { searchParams: Promise<{ source?: string }> }) {
+  // Supabase catalog reads must run in the live request, not after a prerender pass ends.
+  await connection();
   const { source } = await searchParams;
   const activeSource = source === "inhouse" || source === "partner" ? source : "all";
   const [books, products, categories, homeSettings] = await Promise.all([
@@ -241,7 +247,7 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
             <div className="-mx-3 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
               <div className="grid auto-cols-[5.5rem] grid-flow-col grid-rows-2 gap-x-3 gap-y-4 lg:auto-cols-auto lg:grid-flow-row lg:grid-cols-8 lg:grid-rows-none">
                 {categories.map((category) => (
-                  <Link key={category.id} href={category.category_group === "books" ? `/books?category=${encodeURIComponent(category.name)}` : `/products?category=${encodeURIComponent(category.name)}`} className="group flex flex-col items-center text-center">
+                  <Link key={category.id} href={getHomeCategoryHref(category)} className="group flex flex-col items-center text-center">
                     <span className="flex size-14 items-center justify-center rounded-full bg-emerald-50 text-2xl ring-1 ring-emerald-100 transition group-hover:-translate-y-0.5 group-hover:bg-emerald-100 sm:size-16" aria-hidden="true">{getCategoryIcon(category.name)}</span>
                     <span className="mt-1.5 line-clamp-2 min-h-8 text-[11px] font-semibold leading-4 text-slate-700 sm:text-xs">{category.name}</span>
                   </Link>
@@ -250,6 +256,9 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
             </div>
           </section>
         )}
+
+        {/* Admin-managed collections and curated lists (Bestseller, Quick Deal, hand-picked lists…). */}
+        <HomeMerchandising />
 
         {/* Topic rail: one real cover per category that has books. */}
         {topics.length > 0 && (

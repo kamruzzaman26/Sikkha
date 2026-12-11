@@ -31,6 +31,7 @@ export async function POST(request: Request) {
   if (!storeId || !storePassword) {
     return json(503, { received: false, error: "gateway_not_configured" });
   }
+
   const parsed = parseSslcommerzIpn(rawBody);
   if (!parsed) {
     return json(400, { received: false, error: "invalid_notification" });

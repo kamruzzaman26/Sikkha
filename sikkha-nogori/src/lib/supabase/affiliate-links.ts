@@ -2,6 +2,10 @@ import "server-only";
 
 import { createSupabasePublicServerClient } from "@/lib/supabase/server";
 
+export function isValidExternalAffiliateUrl(value: string): boolean {
+  try { const url = new URL(value); return url.protocol === "https:" && !url.username && !url.password && !url.port && !["sikkha-nogori.vercel.app", "sikkha-nogori-kamruzzaman1.vercel.app", "sikkha-nogori-git-main-kamruzzaman1.vercel.app"].includes(url.hostname.toLowerCase()); } catch { return false; }
+}
+
 export type PublicAffiliateLink = {
   id: string;
   url: string;
@@ -17,7 +21,8 @@ export async function getActiveAffiliateLinks(
     .select("id, url, partner, products!inner(slug)")
     .eq("products.slug", productSlug)
     .eq("is_active", true)
-    .order("created_at", { ascending: true });
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false });
 
   if (error) {
     if (
@@ -34,7 +39,7 @@ export async function getActiveAffiliateLinks(
     });
   }
 
-  return data;
+  return data.filter((link) => isValidExternalAffiliateUrl(link.url));
 }
 
 export async function getActiveAffiliateLinkMap(
@@ -50,7 +55,8 @@ export async function getActiveAffiliateLinkMap(
     .select("id, url, partner, products!inner(slug)")
     .in("products.slug", productSlugs)
     .eq("is_active", true)
-    .order("created_at", { ascending: true });
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false });
 
   if (error) {
     console.error("Unable to load affiliate links for the catalog.", error);
@@ -60,7 +66,7 @@ export async function getActiveAffiliateLinkMap(
   const linkMap: Record<string, PublicAffiliateLink> = {};
   for (const row of data) {
     const product = Array.isArray(row.products) ? row.products[0] : row.products;
-    if (product && !linkMap[product.slug]) {
+    if (product && !linkMap[product.slug] && isValidExternalAffiliateUrl(row.url)) {
       linkMap[product.slug] = { id: row.id, url: row.url, partner: row.partner };
     }
   }

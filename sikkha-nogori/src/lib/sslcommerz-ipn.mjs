@@ -7,6 +7,10 @@ function sameMoney(left, right) {
     && a.toFixed(2) === b.toFixed(2);
 }
 
+/**
+ * Parse only the fields required to identify a legitimate BDT IPN.
+ * Provider validation is still required before any payment is completed.
+ */
 export function parseSslcommerzIpn(rawBody) {
   const payload = new URLSearchParams(rawBody);
   const merchantReference = payload.get("tran_id")?.trim() ?? "";

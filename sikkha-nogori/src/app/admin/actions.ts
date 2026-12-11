@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { parseAffiliateUrl } from "@/lib/affiliate-url.mjs";
+import { planAffiliateLinkSync } from "@/lib/affiliate-link-sync.mjs";
 import { parseProductImageUrl } from "@/lib/product-image-url.mjs";
 import {
   logActivity,
@@ -11,6 +12,7 @@ import {
   verifyCurrentUserIsAdmin,
 } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { resolveAdminLanding } from "@/lib/admin-login-redirect.mjs";
 
 const partnerValues = ["rokomari", "10_minute_school"] as const;
 type AffiliatePartner = (typeof partnerValues)[number];
@@ -94,7 +96,27 @@ export async function loginAdmin(formData: FormData) {
     redirect("/admin/login?error=unauthorized");
   }
 
-  redirect("/admin");
+  const { data: staff, error: staffError } = await supabase.from("staff_roles").select("staff_role").eq("user_id", user.id).maybeSingle();
+  if (staffError) throw new Error("Unable to verify staff role.", { cause: staffError });
+  let hasDashboard = !staff;
+  let hasProducts = !staff;
+  if (staff) {
+    const [dashboardPermission, productsPermission] = await Promise.all([
+      supabase.rpc("has_permission", { p_permission: "view_reports" }),
+      supabase.rpc("has_permission", { p_permission: "manage_products" }),
+    ]);
+    if (dashboardPermission.error || productsPermission.error) throw new Error("Unable to verify landing permissions.", { cause: dashboardPermission.error ?? productsPermission.error });
+    hasDashboard = dashboardPermission.data === true;
+    hasProducts = productsPermission.data === true;
+  }
+  const requestedDestination = getFormValue(formData, "next") || getFormValue(formData, "redirectTo");
+  const destination = resolveAdminLanding({ requestedDestination, hasDashboard, hasProducts });
+  if (!destination) {
+    const { error: signOutError } = await supabase.auth.signOut();
+    if (signOutError) throw new Error("Unable to sign out account without an authorized admin page.", { cause: signOutError });
+    redirect("/admin/login?error=unauthorized");
+  }
+  redirect(destination);
 }
 
 export async function logoutAdmin() {
@@ -706,6 +728,9 @@ export async function saveProduct(formData: FormData) {
   const publisher = getFormValue(formData, "publisher");
   const productType = getFormValue(formData, "productType");
   const commerceMode = getFormValue(formData, "commerceMode");
+  const courseAffiliateFields = getFormValue(formData, "courseAffiliateFields") === "1";
+  const courseAffiliatePartner = getFormValue(formData, "courseAffiliatePartner");
+  const courseAffiliateUrlValue = getFormValue(formData, "courseAffiliateUrl");
   const imageUrlValue = getFormValue(formData, "imageUrl");
   const imageUrl = imageUrlValue ? parseProductImageUrl(imageUrlValue) : null;
   const costPriceValue = getFormValue(formData, "costPrice");
@@ -730,14 +755,19 @@ export async function saveProduct(formData: FormData) {
   ) redirect("/admin?status=product-invalid");
 
   const priceValue = getFormValue(formData, "price");
+  const listPriceValue = getFormValue(formData, "listPrice");
   const manualPrice =
     commerceMode === "affiliate" && priceValue === ""
-      ? null
+      ? courseAffiliateFields && listPriceValue !== ""
+        ? parsePrice(listPriceValue)
+        : null
       : parsePrice(priceValue);
   const calculatedPrice = costPrice == null ? null : Math.round(costPrice * (1 + markupPercent / 100) * 100) / 100;
   const price = pricingMode === "automatic" ? calculatedPrice : manualPrice;
-  const listPriceValue = getFormValue(formData, "listPrice");
-  const listPrice = listPriceValue === "" ? null : parsePrice(listPriceValue);
+  const listPrice =
+    listPriceValue === "" || (courseAffiliateFields && priceValue === "")
+      ? null
+      : parsePrice(listPriceValue);
   const edition = getFormValue(formData, "edition");
   const isbn = getFormValue(formData, "isbn");
   const language = getFormValue(formData, "language");
@@ -822,6 +852,28 @@ export async function saveProduct(formData: FormData) {
     redirect("/admin?status=product-type-invalid");
   }
 
+  let validatedCourseAffiliateUrl: string | null = null;
+  if (courseAffiliateFields) {
+    if (
+      productType !== "course" ||
+      commerceMode !== "affiliate" ||
+      !isAffiliatePartner(courseAffiliatePartner) ||
+      !courseAffiliateUrlValue ||
+      courseAffiliateUrlValue.length > 2048
+    ) {
+      redirect("/admin?status=product-invalid");
+    }
+    const { data: partnerDomains, error: domainsError } = await supabase
+      .from("affiliate_partner_domains")
+      .select("hostname")
+      .eq("partner", courseAffiliatePartner);
+    if (domainsError) throw new Error("Unable to verify the course affiliate provider.", { cause: domainsError });
+    const allowedHostnames = new Set(partnerDomains.map(({ hostname }) => hostname));
+    if (allowedHostnames.size === 0) redirect("/admin?status=partner-domain-unconfigured");
+    validatedCourseAffiliateUrl = parseAffiliateUrl(courseAffiliateUrlValue, allowedHostnames) ?? null;
+    if (!validatedCourseAffiliateUrl) redirect("/admin?status=product-invalid");
+  }
+
   const values = {
     title,
     slug,
@@ -846,6 +898,7 @@ export async function saveProduct(formData: FormData) {
     country: country || null,
     weight_kg: weightKg,
     is_published: isPublishedValue === "true",
+    status: isPublishedValue === "true" ? "published" : "draft",
     updated_at: new Date().toISOString(),
   };
 
@@ -899,6 +952,25 @@ export async function saveProduct(formData: FormData) {
     if (entityRelationsSubmitted) {
       await syncProductEntityRelations(supabase, id, entitySelections, entityPrimaryIds);
     }
+    if (courseAffiliateFields && validatedCourseAffiliateUrl) {
+      const { data: currentLinks, error: currentLinksError } = await supabase
+        .from("affiliate_links").select("id, deleted_at").eq("product_id", id);
+      if (currentLinksError) throw new Error("Course saved, but affiliate links could not be loaded.", { cause: currentLinksError });
+      const syncPlan = planAffiliateLinkSync(currentLinks ?? []);
+      if (!syncPlan.createActive) {
+        for (const currentLinkId of syncPlan.updateIds) {
+          const { error: syncError } = await supabase.from("affiliate_links")
+            .update({ partner: courseAffiliatePartner, url: validatedCourseAffiliateUrl })
+            .eq("id", currentLinkId).is("deleted_at", null);
+          if (syncError) throw new Error("Course saved, but an affiliate link could not be synchronized.", { cause: syncError });
+        }
+      } else {
+        const { error: createLinkError } = await supabase.from("affiliate_links").insert({
+          product_id: id, partner: courseAffiliatePartner, url: validatedCourseAffiliateUrl, is_active: true,
+        });
+        if (createLinkError) throw new Error("Course saved, but its affiliate link could not be created.", { cause: createLinkError });
+      }
+    }
     if (!oldProduct || Number(oldProduct.price ?? -1) !== Number(price ?? -1) || Number(oldProduct.cost_price ?? -1) !== Number(costPrice ?? -1)) {
       const { data: { user } } = await supabase.auth.getUser();
       const { error: historyError } = await supabase.from("product_price_history").insert({
@@ -926,6 +998,18 @@ export async function saveProduct(formData: FormData) {
       "Unable to add the catalog product. Confirm that its slug is unique.",
       { cause: error },
     );
+  }
+
+  if (courseAffiliateFields && created && validatedCourseAffiliateUrl) {
+    const { error: affiliateLinkError } = await supabase.from("affiliate_links").insert({
+      product_id: created.id,
+      partner: courseAffiliatePartner,
+      url: validatedCourseAffiliateUrl,
+      is_active: true,
+    });
+    if (affiliateLinkError) {
+      throw new Error("Course saved, but its affiliate link could not be saved. Open Affiliate Links to finish setup.", { cause: affiliateLinkError });
+    }
   }
 
   if (categoriesSubmitted && created) {

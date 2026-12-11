@@ -99,10 +99,12 @@ async function BookDetails({
   }
 
   const savings = getSavings(book.price, book.listPrice);
-  // Public view: capped copy count (max 50), never raw quantities.
+  // Public inventory disclosure is boolean-only; never expose copy counts.
   const inventory = book.productId
-    ? await createSupabasePublicServerClient().from("public_product_stock").select("available_copies").eq("product_id", book.productId).maybeSingle()
+    ? await createSupabasePublicServerClient().from("public_product_stock").select("in_stock").eq("product_id", book.productId).maybeSingle()
     : { data: null, error: null };
+  const stockAvailable = inventory.data?.in_stock === true;
+  const stockKnown = typeof inventory.data?.in_stock === "boolean";
   const { data: generalSettings } = await createSupabasePublicServerClient().from("site_settings").select("value").eq("key", "general").maybeSingle();
   const general = (generalSettings?.value ?? null) as { delivery_days?: unknown; delivery_days_dhaka?: unknown; delivery_days_outside?: unknown; delivery_delay_note?: unknown } | null;
   const showDelivery = Number(general?.delivery_days) !== 0;
@@ -116,7 +118,6 @@ async function BookDetails({
   const ratingRow = Array.isArray(ratingSummary.data) ? ratingSummary.data[0] : null;
   const ratingCount = Number(ratingRow?.review_count) || 0;
   const ratingAverage = ratingCount > 0 ? Math.round((Number(ratingRow?.average_rating) || 0) * 10) / 10 : null;
-  const stockQuantity: number | null = typeof inventory.data?.available_copies === "number" ? inventory.data.available_copies : null;
   const specRows: BookSpecRow[] = [
     { label: "Name", value: book.title },
     { label: "Category", value: book.category },
@@ -202,7 +203,7 @@ async function BookDetails({
             </section>
           </div>
 
-          {isDirectProduct && showDelivery && stockQuantity !== 0 && <DeliveryBox inside={deliveryInside} outside={deliveryOutside} note={deliveryNote} />}
+          {isDirectProduct && showDelivery && (!stockKnown || stockAvailable) && <DeliveryBox inside={deliveryInside} outside={deliveryOutside} note={deliveryNote} />}
 
           <div className="mt-4 grid grid-cols-3 items-stretch">
             <a href="#book-feedback" className="flex min-h-12 flex-col items-center justify-center gap-0.5 px-2 text-sm font-medium text-slate-700 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
@@ -213,15 +214,10 @@ async function BookDetails({
             <ShareButton title={book.title} />
           </div>
 
-          {book.commerceMode === "direct" && typeof stockQuantity === "number" && (
+          {book.commerceMode === "direct" && stockKnown && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              {stockQuantity > 0 ? (
-                <>
-                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-sm font-semibold text-emerald-700">In Stock</span>
-                  {stockQuantity <= 5 && <span className="text-sm text-rose-600">(only {stockQuantity} cop{stockQuantity === 1 ? "y" : "ies"} left)</span>}
-                  {stockQuantity > 5 && <span className="text-sm text-slate-600">({stockQuantity >= 50 ? "50+" : stockQuantity} copies available)</span>}
-                  {stockQuantity <= 5 && <p className="basis-full text-sm text-slate-900">* স্টক আউট হওয়ার আগেই অর্ডার করুন</p>}
-                </>
+              {stockAvailable ? (
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-sm font-semibold text-emerald-700">In Stock</span>
               ) : (
                 <span className="rounded-full border border-rose-200 bg-rose-50 px-4 py-1.5 text-sm font-semibold text-rose-700">Out of Stock</span>
               )}
@@ -264,7 +260,7 @@ async function BookDetails({
           <span aria-hidden="true">←</span> Back to all books
         </Link>
 
-        {((isDirectProduct && stockQuantity !== 0) || primaryAffiliateLink) && (
+        {((isDirectProduct && (!stockKnown || stockAvailable)) || primaryAffiliateLink) && (
           <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 border-t border-slate-200 bg-white p-2.5 shadow-[0_-6px_20px_rgba(15,23,42,0.12)] sm:hidden">
             {isDirectProduct && book.productId ? (
               <div className="grid grid-cols-2 gap-2.5">

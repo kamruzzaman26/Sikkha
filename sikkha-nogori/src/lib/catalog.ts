@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createSupabasePublicServerClient } from "@/lib/supabase/server";
+import { createSupabasePublicServerClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { getCategorySlug, type Book } from "@/lib/books";
 import { collectCategoryIds, rootCategoryCounts } from "@/lib/category-tree.mjs";
 
@@ -124,19 +124,50 @@ function normalizeCatalogQuery(value: string): string {
     .trim();
 }
 
-export async function getPublishedCourses(): Promise<CatalogProduct[] | null> {
+export async function getPublishedCourses(category?: string): Promise<CatalogProduct[] | null> {
   const supabase = createSupabasePublicServerClient();
-  const { data, error } = await supabase
+  let request = supabase
     .from("products")
-    .select(
-      catalogProductSelection,
-    )
+    .select(catalogProductSelection)
     .eq("product_type", "course")
+    .eq("status", "published")
     .eq("is_published", true)
     .is("archived_at", null)
     .not("commerce_mode", "is", null)
     .order("title")
     .limit(100);
+
+  if (category) {
+    const { data: rows, error: categoryError } = await supabase
+      .from("categories")
+      .select("id, parent_id, name")
+      .eq("category_group", "courses")
+      .eq("is_active", true)
+      .limit(1000);
+    if (categoryError || !rows) {
+      request = request.eq("category", category);
+    } else {
+      const categoryIds = collectCategoryIds(rows, category);
+      const { data: links, error: linkError } = categoryIds.length
+        ? await supabase.from("product_categories").select("product_id").in("category_id", categoryIds).limit(1000)
+        : { data: [], error: null };
+      if (linkError) {
+        request = request.eq("category", category);
+      } else {
+        const linkedIds = (links ?? []).map((row) => row.product_id as string);
+        const { data: legacyRows } = await supabase
+          .from("products")
+          .select("id")
+          .eq("product_type", "course")
+          .eq("category", category)
+          .limit(1000);
+        const ids = [...new Set([...linkedIds, ...(legacyRows ?? []).map((row) => row.id as string)])];
+        request = request.in("id", ids.length ? ids : [emptyUuid]);
+      }
+    }
+  }
+
+  const { data, error } = await request;
 
   if (error) {
     if (isMissingCatalogSchema(error)) {
@@ -162,6 +193,7 @@ export async function getPublishedCourseBySlug(
       catalogProductSelection,
     )
     .eq("product_type", "course")
+    .eq("status", "published")
     .eq("is_published", true)
     .is("archived_at", null)
     .not("commerce_mode", "is", null)
@@ -191,7 +223,7 @@ async function getBookCategoryProductIds(
   const { data: rows, error } = await supabase
     .from("categories")
     .select("id, parent_id, name")
-    .eq("category_group", "books")
+    .in("category_group", category === "ই-বুক" ? ["books", "products"] : ["books"])
     .eq("is_active", true)
     .limit(1000);
   if (error || !rows) {
@@ -225,6 +257,12 @@ export async function getPublishedBooks({
   authors = [],
   publishers = [],
   languages = [],
+  brands = [],
+  tags = [],
+  collection,
+  minPrice,
+  maxPrice,
+  minDiscount,
 }: {
   page: number;
   query: string;
@@ -235,6 +273,13 @@ export async function getPublishedBooks({
   authors?: string[];
   publishers?: string[];
   languages?: string[];
+  /** Entity / tag / collection slugs from the URL. */
+  brands?: string[];
+  tags?: string[];
+  collection?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  minDiscount?: number;
 }): Promise<PublishedBookPage | null> {
   const supabase = createSupabasePublicServerClient();
   const searchTerm = normalizeCatalogQuery(query);
@@ -243,6 +288,7 @@ export async function getPublishedBooks({
     .from("products")
     .select(catalogProductSelection, { count: "exact" })
     .eq("product_type", "book")
+    .eq("status", "published")
     .eq("is_published", true)
     .is("archived_at", null)
     .not("commerce_mode", "is", null);
@@ -291,12 +337,40 @@ export async function getPublishedBooks({
     const stockIds = (stockRows ?? []).map((row) => row.product_id as string);
     request = request.in("id", stockIds.length > 0 ? stockIds : [emptyUuid]);
   }
+  if (minPrice !== undefined && minPrice >= 0) request = request.gte("price", minPrice);
+  if (maxPrice !== undefined && maxPrice > 0) request = request.lte("price", maxPrice);
+  if (minDiscount !== undefined && minDiscount > 0) request = request.gte("discount_percent", minDiscount);
+  // Brand, tag and collection filters: each resolves to a set of product ids (AND between filters, OR within one).
+  const idSets: string[][] = [];
+  if (brands.length > 0) idSets.push(await productIdsForEntities(supabase, "brands", "product_brands", "brand_id", brands));
+  if (tags.length > 0) idSets.push(await productIdsForEntities(supabase, "tags", "product_tags", "tag_id", tags));
+  if (collection) idSets.push(await productIdsForCollection(supabase, collection));
+  for (const ids of idSets) request = request.in("id", ids.length > 0 ? ids : [emptyUuid]);
 
   // Best sellers: rank by units in verified-payment orders. With no sales yet, fall back to newest.
   let salesUnits: Map<string, number> | null = null;
   if (sort === "best-seller") {
-    const { data: ranked } = await supabase.rpc("best_selling_product_ids", { p_limit: 1000 });
-    salesUnits = new Map((ranked ?? []).map((row: { product_id: string; units: number }) => [row.product_id, Number(row.units)]));
+    try {
+      // Sales totals are private business data. Fetch rankings with the server-only
+      // service-role client; never expose the ranking RPC to public API roles.
+      const rankingClient = createSupabaseServiceRoleClient();
+      const { data: ranked, error: rankingError } = await rankingClient.rpc(
+        "best_selling_product_ids",
+        { p_limit: 1000 },
+      );
+      if (rankingError) {
+        console.error("Unable to load best-seller rankings.", rankingError);
+      } else {
+        salesUnits = new Map(
+          (ranked ?? []).map((row: { product_id: string; units: number }) => [
+            row.product_id,
+            Number(row.units),
+          ]),
+        );
+      }
+    } catch (error) {
+      console.error("Best-seller ranking is unavailable; using newest products.", error);
+    }
     request = request.order("created_at", { ascending: false });
   } else if (sort === "newest") {
     request = request.order("created_at", { ascending: false });
@@ -333,18 +407,69 @@ export async function getPublishedBooks({
   return { products: await withReviewStats(await withStockFlags(data)), total: count ?? 0 };
 }
 
-export type BookFacets = { authors: string[]; publishers: string[]; languages: string[] };
+export type FacetOption = { label: string; value: string };
+export type BookFacets = {
+  authors: string[];
+  publishers: string[];
+  languages: string[];
+  brands: FacetOption[];
+  tags: FacetOption[];
+  collections: FacetOption[];
+};
+
+async function productIdsForEntities(
+  supabase: ReturnType<typeof createSupabasePublicServerClient>,
+  table: "brands" | "tags",
+  joinTable: "product_brands" | "product_tags",
+  fk: "brand_id" | "tag_id",
+  slugs: string[],
+): Promise<string[]> {
+  const { data: entities } = await supabase.from(table).select("id").in("slug", slugs.slice(0, 30)).eq("is_active", true);
+  const entityIds = (entities ?? []).map((row) => row.id as string);
+  if (entityIds.length === 0) return [];
+  const { data: links } = await supabase.from(joinTable).select("product_id").in(fk, entityIds).limit(5000);
+  return [...new Set((links ?? []).map((row) => row.product_id as string))];
+}
+
+async function productIdsForCollection(
+  supabase: ReturnType<typeof createSupabasePublicServerClient>,
+  slug: string,
+): Promise<string[]> {
+  // RLS only exposes published collections inside their schedule window.
+  const { data: row } = await supabase.from("collections").select("id, kind, rule").eq("slug", slug).maybeSingle();
+  if (!row) return [];
+  if (row.kind === "rule") {
+    const rule = (row.rule ?? {}) as Record<string, number | string>;
+    const items = await getRuleProducts({
+      sort: String(rule.sort ?? "newest"),
+      limit: Number(rule.limit ?? 12) || 12,
+      min_discount: Number(rule.min_discount ?? 0),
+      window_days: Number(rule.window_days ?? 0),
+    });
+    return items.map((item) => item.id);
+  }
+  const { data: links } = await supabase.from("product_collections").select("product_id").eq("collection_id", row.id).limit(2000);
+  return (links ?? []).map((link) => link.product_id as string);
+}
 
 /** Distinct authors, publishers and languages of published books, most common first. */
 export async function getBookFacets(): Promise<BookFacets> {
-  const empty: BookFacets = { authors: [], publishers: [], languages: [] };
+  const empty: BookFacets = { authors: [], publishers: [], languages: [], brands: [], tags: [], collections: [] };
   try {
     const supabase = createSupabasePublicServerClient();
+    const [brandRows, tagRows, collectionRows] = await Promise.all([
+      supabase.from("brands").select("name, slug").eq("is_active", true).order("name").limit(100),
+      supabase.from("tags").select("name, slug").eq("is_active", true).order("name").limit(100),
+      supabase.from("collections").select("name, slug").order("sort_order").limit(50),
+    ]);
+    const toOptions = (rows: { data: unknown }): FacetOption[] =>
+      ((rows.data ?? []) as Array<{ name: string; slug: string }>).map((row) => ({ label: row.name, value: row.slug }));
     const { data, error } = await supabase
       .from("products")
       .select("author, publisher, language")
       .eq("product_type", "book")
-      .eq("is_published", true)
+      .eq("status", "published")
+    .eq("is_published", true)
       .is("archived_at", null)
       .limit(5000);
     if (error || !data) return empty;
@@ -363,6 +488,9 @@ export async function getBookFacets(): Promise<BookFacets> {
       authors: rank(data.map((row) => row.author)),
       publishers: rank(data.map((row) => row.publisher)),
       languages: rank(data.map((row) => row.language)),
+      brands: toOptions(brandRows),
+      tags: toOptions(tagRows),
+      collections: toOptions(collectionRows),
     };
   } catch {
     return empty;
@@ -429,6 +557,7 @@ export async function getPublishedProducts({
     .select(catalogProductSelection, { count: "exact" })
     .neq("product_type", "book")
     .neq("product_type", "course")
+    .eq("status", "published")
     .eq("is_published", true)
     .is("archived_at", null)
     .not("commerce_mode", "is", null);
@@ -497,6 +626,7 @@ export async function getPublishedProductBySlug(
     .select(catalogProductSelection)
     .neq("product_type", "book")
     .neq("product_type", "course")
+    .eq("status", "published")
     .eq("is_published", true)
     .is("archived_at", null)
     .not("commerce_mode", "is", null)
@@ -561,7 +691,8 @@ export async function getPublishedProductCategories(): Promise<
       .select("id, category")
       .neq("product_type", "book")
       .neq("product_type", "course")
-      .eq("is_published", true)
+      .eq("status", "published")
+    .eq("is_published", true)
       .is("archived_at", null)
       .not("commerce_mode", "is", null)
       .limit(5000),
@@ -596,6 +727,7 @@ export async function getPublishedBookBySlug(
       catalogProductSelection,
     )
     .eq("product_type", "book")
+    .eq("status", "published")
     .eq("is_published", true)
     .is("archived_at", null)
     .not("commerce_mode", "is", null)
@@ -631,7 +763,8 @@ async function getTaxonomyBookCategoryNames(
       .from("products")
       .select("id")
       .eq("product_type", "book")
-      .eq("is_published", true)
+      .eq("status", "published")
+    .eq("is_published", true)
       .is("archived_at", null)
       .not("commerce_mode", "is", null)
       .limit(5000),
@@ -664,6 +797,7 @@ export async function getPublishedBookCategories(): Promise<string[] | null> {
     .from("products")
     .select("category")
     .eq("product_type", "book")
+    .eq("status", "published")
     .eq("is_published", true)
     .is("archived_at", null)
     .not("commerce_mode", "is", null)
@@ -692,6 +826,7 @@ export async function getPublishedWishlistProducts(): Promise<
   const { data, error } = await supabase
     .from("products")
     .select(catalogProductSelection)
+    .eq("status", "published")
     .eq("is_published", true)
     .is("archived_at", null)
     .not("commerce_mode", "is", null)
@@ -757,6 +892,7 @@ export async function getPublishedBookSlugs(): Promise<
     .from("products")
     .select("slug")
     .eq("product_type", "book")
+    .eq("status", "published")
     .eq("is_published", true)
     .is("archived_at", null)
     .not("commerce_mode", "is", null)
@@ -768,4 +904,145 @@ export async function getPublishedBookSlugs(): Promise<
   }
 
   return data ?? [];
+}
+
+// ---------------------------------------------------------------------------
+// Author / publisher / brand profile pages
+// ---------------------------------------------------------------------------
+
+export type CatalogEntityKind = "authors" | "publishers" | "brands";
+
+export type CatalogEntityProfile = {
+  id: string;
+  kind: CatalogEntityKind;
+  name: string;
+  slug: string;
+  imageUrl: string | null;
+  description: string | null;
+  websiteUrl: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
+};
+
+const entityJunctions: Record<CatalogEntityKind, { table: string; column: string }> = {
+  authors: { table: "product_authors", column: "author_id" },
+  publishers: { table: "product_publishers", column: "publisher_id" },
+  brands: { table: "product_brands", column: "brand_id" },
+};
+
+export async function getCatalogEntityBySlug(
+  kind: CatalogEntityKind,
+  slug: string,
+): Promise<CatalogEntityProfile | null> {
+  if (!/^[^\s/]{1,160}$/.test(slug)) return null;
+  const supabase = createSupabasePublicServerClient();
+  const { data, error } = await supabase
+    .from(kind)
+    .select("*")
+    .eq("slug", slug)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (error || !data) return null;
+  const row = data as Record<string, string | null>;
+  return {
+    id: row.id as string,
+    kind,
+    name: row.name as string,
+    slug: row.slug as string,
+    imageUrl: row.image_url ?? row.logo_url ?? null,
+    description: row.biography ?? row.description ?? null,
+    websiteUrl: row.website_url ?? null,
+    seoTitle: row.seo_title ?? null,
+    seoDescription: row.seo_description ?? null,
+  };
+}
+
+/** Published products linked to an entity. Each product appears once. */
+export async function getEntityProducts(
+  kind: CatalogEntityKind,
+  entityId: string,
+  page: number,
+): Promise<PublishedBookPage> {
+  const supabase = createSupabasePublicServerClient();
+  const junction = entityJunctions[kind];
+  const { data: links } = await supabase
+    .from(junction.table)
+    .select("product_id")
+    .eq(junction.column, entityId)
+    .limit(2000);
+  const ids = [...new Set((links ?? []).map((row) => row.product_id as string))];
+  if (ids.length === 0) return { products: [], total: 0 };
+  return getPublishedProductsByIds(ids, page);
+}
+
+/** Published, non-archived products for a set of ids (deduplicated), newest first. */
+export async function getPublishedProductsByIds(
+  ids: string[],
+  page: number,
+  order: string[] = [],
+): Promise<PublishedBookPage> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return { products: [], total: 0 };
+  const supabase = createSupabasePublicServerClient();
+  const { data, count, error } = await supabase
+    .from("products")
+    .select(catalogProductSelection, { count: "exact" })
+    .in("id", unique)
+    .eq("status", "published")
+    .eq("is_published", true)
+    .is("archived_at", null)
+    .not("commerce_mode", "is", null)
+    .order("created_at", { ascending: false })
+    .range((page - 1) * bookPageSize, page * bookPageSize - 1);
+  if (error) throw new Error("Unable to load products.", { cause: error });
+  let products = await withReviewStats(await withStockFlags(data as CatalogProduct[]));
+  if (order.length > 0) {
+    const position = new Map(order.map((id, index) => [id, index]));
+    products = [...products].sort((a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0));
+  }
+  return { products, total: count ?? 0 };
+}
+
+export const catalogPageSize = bookPageSize;
+
+/** Rule-based collections: newest/discount/price ordering with optional minimum discount and age window. */
+export async function getRuleProducts(rule: {
+  sort?: string;
+  limit?: number;
+  min_discount?: number;
+  window_days?: number;
+}): Promise<CatalogProduct[]> {
+  const supabase = createSupabasePublicServerClient();
+  let request = supabase
+    .from("products")
+    .select(catalogProductSelection)
+    .eq("status", "published")
+    .eq("is_published", true)
+    .is("archived_at", null)
+    .not("commerce_mode", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(300);
+  if (rule.window_days && rule.window_days > 0) {
+    request = request.gte("created_at", new Date(Date.now() - rule.window_days * 86_400_000).toISOString());
+  }
+  const { data, error } = await request;
+  if (error) throw new Error("Unable to load collection products.", { cause: error });
+  const discountOf = (p: CatalogProduct) =>
+    p.price !== null && p.list_price !== null && p.list_price > p.price
+      ? ((p.list_price - p.price) / p.list_price) * 100
+      : 0;
+  let items = (data ?? []) as CatalogProduct[];
+  if (rule.min_discount && rule.min_discount > 0) items = items.filter((p) => discountOf(p) >= (rule.min_discount ?? 0));
+  if (rule.sort === "discount-high") items = [...items].sort((a, b) => discountOf(b) - discountOf(a));
+  else if (rule.sort === "price-low") items = [...items].sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
+  else if (rule.sort === "price-high") items = [...items].sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
+  if (rule.sort === "bestselling") {
+    const { data: ranked } = await supabase.rpc("best_selling_product_ids", { p_limit: 1000 });
+    const units = new Map<string, number>(
+      ((ranked ?? []) as Array<{ product_id: string; units: number }>).map((row): [string, number] => [row.product_id, Number(row.units)]),
+    );
+    items = [...items].sort((a, b) => (units.get(b.id) ?? 0) - (units.get(a.id) ?? 0));
+  }
+  items = items.slice(0, Math.min(60, Math.max(1, rule.limit ?? 12)));
+  return withReviewStats(await withStockFlags(items));
 }

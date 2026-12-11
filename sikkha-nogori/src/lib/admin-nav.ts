@@ -19,6 +19,7 @@ export const adminNav: AdminNavGroup[] = [
     items: [
       { label: "Dashboard", icon: "dashboard", href: "/admin/dashboard" },
       { label: "Products & Affiliate Links", icon: "products", href: "/admin" },
+      { label: "Courses", icon: "products", href: "/admin/courses" },
       { label: "Catalog Entities", icon: "products", href: "/admin/catalog-entities" },
       { label: "Categories", icon: "categories", href: "/admin/categories" },
       { label: "Orders", icon: "orders", href: "/admin/orders" },
@@ -44,6 +45,9 @@ export const adminNav: AdminNavGroup[] = [
       { label: "Pages", icon: "pages", href: "/admin/pages" },
       { label: "Blog", icon: "blog", href: "/admin/blog" },
       { label: "Marketing", icon: "marketing", href: "/admin/marketing" },
+      { label: "Collections", icon: "categories", href: "/admin/collections" },
+      { label: "Curated Lists", icon: "pages", href: "/admin/curated-lists" },
+      { label: "Tags", icon: "marketing", href: "/admin/tags" },
       { label: "Coupons", icon: "payments", href: "/admin/coupons" },
       { label: "SEO", icon: "seo", href: "/admin/seo" },
       { label: "Media Library", icon: "media", href: "/admin/media" },
