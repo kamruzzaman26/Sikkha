@@ -4,7 +4,7 @@ import { useState } from "react";
 import { addCartItem } from "@/lib/cart";
 import { showToast } from "@/lib/toast";
 
-export function AddToCartButton({ productId, variant = "default" }: { productId: string; variant?: "default" | "bar" }) {
+export function AddToCartButton({ productId, variant = "default" }: { productId: string; variant?: "default" | "bar" | "card" }) {
   const [status, setStatus] = useState<"idle" | "added" | "error">("idle");
 
   function handleAdd() {
@@ -33,6 +33,24 @@ export function AddToCartButton({ productId, variant = "default" }: { productId:
         </button>
         <p role={status === "error" ? "alert" : "status"} className={status === "error" ? "mt-1 text-center text-xs text-rose-700" : "sr-only"}>
           {status === "added" ? "Item added to your cart." : status === "error" ? "Could not add to cart." : ""}
+        </p>
+      </div>
+    );
+  }
+
+  if (variant === "card") {
+    return (
+      <div>
+        <button
+          type="button"
+          onClick={handleAdd}
+          aria-live="polite"
+          className="inline-flex min-h-11 w-full items-center justify-center whitespace-nowrap rounded-full bg-emerald-700 px-2.5 py-2 text-sm font-bold text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+        >
+          {status === "added" ? "✓ Added to Cart" : status === "error" ? "Try again" : "Add to Cart"}
+        </button>
+        <p role={status === "error" ? "alert" : "status"} className={status === "error" ? "mt-1 text-center text-xs text-rose-700" : "sr-only"}>
+          {status === "added" ? "Item added to your cart." : status === "error" ? "Could not add to cart. Check your browser storage permission." : ""}
         </p>
       </div>
     );
