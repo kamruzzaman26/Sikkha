@@ -23,7 +23,6 @@ export async function CatalogProductCard({
       ? Math.round(((product.list_price - product.price) / product.list_price) * 100)
       : null;
   const isDirect = product.commerce_mode === "direct";
-  const byline = product.author || product.publisher;
 
   return (
     <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm transition duration-200 hover:border-emerald-200 hover:shadow-md">
@@ -72,7 +71,28 @@ export async function CatalogProductCard({
             {product.title}
           </h3>
         </Link>
-        {byline && <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">{byline}</p>}
+        {(product.author || product.publisher) && (
+          <div className="mt-0.5 grid gap-0.5 text-xs text-slate-500">
+            {product.author && (
+              <Link
+                href={`/products?q=${encodeURIComponent(product.author)}`}
+                aria-label={`Search products by author ${product.author}`}
+                className="truncate hover:text-emerald-800 hover:underline"
+              >
+                {product.author}
+              </Link>
+            )}
+            {product.publisher && (
+              <Link
+                href={`/products?q=${encodeURIComponent(product.publisher)}`}
+                aria-label={`Search products by publisher ${product.publisher}`}
+                className="truncate hover:text-emerald-800 hover:underline"
+              >
+                {product.publisher}
+              </Link>
+            )}
+          </div>
+        )}
         <RatingStars rating={product.rating_average} count={product.rating_count} />
         {isDirect && <StockLabel inStock={product.in_stock} />}
 
@@ -94,7 +114,7 @@ export async function CatalogProductCard({
 
         <div className="mt-auto pt-2.5">
           {isDirect && product.price !== null ? (
-            <AddToCartButton productId={product.id} />
+            <AddToCartButton productId={product.id} variant="card" />
           ) : affiliateLink ? (
             <a href={affiliateLink.url} target="_blank" rel="noopener noreferrer sponsored" className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-sky-50 px-3 py-2 text-center text-sm font-bold text-blue-700 transition hover:bg-blue-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
               {affiliateLink.partner === "rokomari" ? "রকমারিতে কিনুন" : affiliateLink.partner === "10_minute_school" ? "10 Minute School-এ কিনুন" : "পার্টনারের সাইটে কিনুন"}

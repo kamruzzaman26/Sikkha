@@ -74,8 +74,27 @@ export default function BookCard({
             {book.title}
           </h3>
         </Link>
-        {book.author && (
-          <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">{book.author}</p>
+        {(book.author || book.publisher) && (
+          <div className="mt-0.5 grid gap-0.5 text-xs text-slate-500">
+            {book.author && (
+              <Link
+                href={`/books?q=${encodeURIComponent(book.author)}`}
+                aria-label={`Search books by author ${book.author}`}
+                className="truncate hover:text-emerald-800 hover:underline"
+              >
+                {book.author}
+              </Link>
+            )}
+            {book.publisher && (
+              <Link
+                href={`/books?q=${encodeURIComponent(book.publisher)}`}
+                aria-label={`Search books by publisher ${book.publisher}`}
+                className="truncate hover:text-emerald-800 hover:underline"
+              >
+                {book.publisher}
+              </Link>
+            )}
+          </div>
         )}
         <RatingStars rating={book.rating} count={book.ratingCount} />
         {isDirect && <StockLabel inStock={book.inStock} />}
@@ -110,7 +129,7 @@ export default function BookCard({
               {partnerLabel(buyLink.partner)}
             </a>
           ) : isDirect && book.productId ? (
-            <AddToCartButton productId={book.productId} />
+            <AddToCartButton productId={book.productId} variant="card" />
           ) : (
             <Link href={`/books/${book.slug}`} className={ctaClass}>
               View Details
