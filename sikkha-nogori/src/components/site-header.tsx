@@ -381,16 +381,8 @@ export function SiteHeader({
                       <nav aria-label="Account menu" className="mt-2 grid">
                         <AccountLink href="/dashboard/profile" onClick={() => setAccountOpen(false)}>Account Info</AccountLink>
                         <AccountLink href="/account/orders" onClick={() => setAccountOpen(false)}>Orders &amp; Tracking</AccountLink>
-                        <AccountPlaceholder>Rating &amp; Reviews</AccountPlaceholder>
-                        <AccountPlaceholder>My Interests</AccountPlaceholder>
-                        <AccountPlaceholder>Following Authors</AccountPlaceholder>
                         <AccountLink href="/wishlist" onClick={() => setAccountOpen(false)}>Wishlist</AccountLink>
-                        <AccountPlaceholder>Saved List</AccountPlaceholder>
                         <AccountLink href="/e-library" onClick={() => setAccountOpen(false)}>eBook Library</AccountLink>
-                        <AccountPlaceholder>Bookshelf</AccountPlaceholder>
-                        <AccountPlaceholder>Bhash Account</AccountPlaceholder>
-                        <AccountPlaceholder>Rokomari Balance</AccountPlaceholder>
-                        <AccountPlaceholder>Rokomari Points</AccountPlaceholder>
                       </nav>
                       <form action={signOutCustomer} className="mt-2 border-t border-slate-100 pt-2">
                         <button
@@ -654,14 +646,6 @@ function BottomNavItem({ href, icon, label, disabled = false, badge }: { href?: 
   const baseClass = "flex min-w-0 min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-center text-[10px] font-bold text-slate-600 transition-colors hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
   if (disabled || !href) return <span aria-disabled="true" title={label+" পৃষ্ঠা এখনো চালু হয়নি"} className={baseClass+" text-slate-400 opacity-60"}><span aria-hidden="true" className="text-lg leading-5">{icon}</span>{label}</span>;
   return <Link href={href} aria-label={label+" পৃষ্ঠায় যান"} className={baseClass}><span className="relative"><span aria-hidden="true" className="text-lg leading-5">{icon}</span>{badge}</span><span>{label}</span></Link>;
-}
-
-function AccountPlaceholder({ children }: { children: React.ReactNode }) {
-  return (
-    <span aria-disabled="true" title="এই সুবিধাটি শিগগিরই চালু হবে" className="flex min-h-10 items-center rounded-lg px-3 text-sm font-medium text-slate-400">
-      {children}<span className="ml-auto text-[10px] font-semibold">শীঘ্রই</span>
-    </span>
-  );
 }
 
 function DrawerPlaceholder({ children }: { children: React.ReactNode }) {
