@@ -1,10 +1,10 @@
-// Star row from the approved card design. Ratings are not stored yet, so with no
-// value it renders grey stars and says so instead of showing an invented score.
 export function RatingStars({ rating, count }: { rating?: number | null; count?: number | null }) {
-  const has = typeof rating === "number" && rating > 0;
-  const filled = has ? Math.floor(rating) : 0;
+  if (typeof count !== "number" || count <= 0) return null;
+
+  const hasRating = typeof rating === "number" && rating > 0;
+  const filled = hasRating ? Math.floor(rating) : 0;
   return (
-    <div className="mt-1 flex items-center gap-1" aria-label={has ? `Rating ${rating}` : "No ratings yet"}>
+    <div className="mt-1 flex items-center gap-1" aria-label={hasRating ? `Rating ${rating} from ${count} reviews` : `${count} reviews`}>
       <span className="flex" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => (
           <svg key={i} viewBox="0 0 20 20" className={`size-3 ${i < filled ? "fill-amber-400" : "fill-slate-200"}`}>
@@ -13,7 +13,7 @@ export function RatingStars({ rating, count }: { rating?: number | null; count?:
         ))}
       </span>
       <span className="text-[10px] font-semibold text-slate-500">
-        {has ? `${rating}${count ? ` (${count})` : ""}` : "No ratings"}
+        {hasRating ? `${rating} (${count})` : `${count} reviews`}
       </span>
     </div>
   );

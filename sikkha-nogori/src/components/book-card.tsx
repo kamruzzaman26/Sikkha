@@ -14,7 +14,7 @@ function partnerLabel(partner: string | null): string {
 }
 
 const ctaClass =
-  "inline-flex min-h-10 w-full items-center justify-center rounded-full bg-sky-50 px-3 py-2 text-center text-sm font-bold text-blue-700 transition hover:bg-blue-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
+  "inline-flex h-8 w-full items-center justify-center rounded-md bg-sky-50 px-2 text-center text-xs font-semibold text-blue-700 transition hover:bg-blue-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
 
 /** Compact catalog card: cover, title, author, rating, stock, price + discount, one CTA. */
 export default function BookCard({
@@ -33,73 +33,46 @@ export default function BookCard({
       <Link
         href={`/books/${book.slug}`}
         aria-label={`Book details: ${book.title}`}
-        className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden bg-slate-50 p-2"
+        className="relative flex aspect-[2/3] max-h-[165px] w-full items-center justify-center overflow-hidden bg-slate-50 p-1.5 sm:max-h-[190px]"
       >
-        <span
-          className={`absolute right-1.5 top-1.5 z-10 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
-            buyLink
-              ? "border-blue-200 bg-blue-50 text-blue-700"
-              : isDirect
-                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                : "border-slate-200 bg-white/95 text-slate-500"
-          }`}
-        >
-          {buyLink ? "Partner" : isDirect ? "Sikkha Nogori" : book.productId ? "Catalog" : "Sample"}
-        </span>
         <ProductCover src={book.imageUrl} title={book.title} alt={`${book.title} book cover`} className="h-full w-full max-h-full max-w-full object-contain transition duration-300 group-hover:scale-[1.03]" />
       </Link>
 
-      <div className="flex flex-1 flex-col p-2.5 sm:p-3">
+      <div className="flex flex-1 flex-col p-2">
         <Link href={`/books/${book.slug}`} className="group/title">
-          <h3 className="line-clamp-2 min-h-10 text-sm font-bold leading-5 text-slate-900 group-hover/title:text-emerald-700 sm:text-[15px]">
+          <h3 className="line-clamp-2 min-h-[2.25rem] text-xs font-semibold leading-[1.125rem] text-slate-900 group-hover/title:text-emerald-700 sm:text-sm">
             {book.title}
           </h3>
         </Link>
-        {(book.author || book.publisher) && (
-          <div className="mt-0.5 grid gap-0.5 text-xs text-slate-500">
-            {book.author && (
-              <Link
-                href={`/books?author=${encodeURIComponent(book.author)}`}
-                aria-label={`Search books by author ${book.author}`}
-                className="truncate hover:text-emerald-800 hover:underline"
-              >
-                {book.author}
-              </Link>
-            )}
-            {book.publisher && (
-              <Link
-                href={`/books?publisher=${encodeURIComponent(book.publisher)}`}
-                aria-label={`Search books by publisher ${book.publisher}`}
-                className="truncate hover:text-emerald-800 hover:underline"
-              >
-                {book.publisher}
-              </Link>
-            )}
-          </div>
+        {book.author && (
+          <Link
+            href={`/books?author=${encodeURIComponent(book.author)}`}
+            aria-label={`Search books by author ${book.author}`}
+            className="mt-0.5 line-clamp-1 text-[11px] text-slate-500 hover:text-emerald-800 hover:underline sm:text-xs"
+          >
+            {book.author}
+          </Link>
         )}
         <RatingStars rating={book.rating} count={book.ratingCount} />
         {isDirect && <StockLabel inStock={book.inStock} />}
 
-        <div className="mt-1.5 min-h-7">
+        <div className="mt-1 min-h-5">
           {hasPrice ? (
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-              <p className="text-base font-extrabold text-slate-900">{formatPrice(book.price as number)}</p>
+            <div className="flex flex-nowrap items-center gap-1 whitespace-nowrap">
+              <p className="text-xs font-bold text-slate-900 sm:text-sm">{formatPrice(book.price as number)}</p>
               {savings && book.listPrice && (
-                <p className="text-xs font-medium text-slate-400 line-through">{formatPrice(book.listPrice)}</p>
+                <p className="text-[10px] font-medium text-slate-400 line-through sm:text-xs">{formatPrice(book.listPrice)}</p>
               )}
               {savings && (
-                <span className="rounded-md bg-rose-500 px-1.5 py-0.5 text-[10px] font-extrabold text-white">-{savings.percent}%</span>
+                <span className="rounded bg-rose-500 px-1 py-0.5 text-[9px] font-bold text-white sm:text-[10px]">-{savings.percent}%</span>
               )}
             </div>
           ) : (
             <p className="text-xs text-slate-500">See details for price</p>
           )}
-          {!isDirect && book.productId && hasPrice && (
-            <p className="mt-0.5 text-[10px] text-slate-400">Partner-listed price; may change</p>
-          )}
         </div>
 
-        <div className="mt-auto pt-2.5">
+        <div className="mt-auto pt-2">
           {buyLink ? (
             <a
               href={buyLink.url}
