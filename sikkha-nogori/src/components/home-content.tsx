@@ -202,9 +202,11 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
   await connection();
   const { source } = await searchParams;
   const activeSource = source === "inhouse" || source === "partner" ? source : "all";
-  const [books, products, categories, homeSettings] = await Promise.all([
-    loadBooks(), loadProducts(), loadCategoryTiles(), loadHomeConfig(),
+  const [books, products, categories, homeSettings, homepageListings] = await Promise.all([
+    loadBooks(), loadProducts(), loadCategoryTiles(), loadHomeConfig(), getHomepageListings().catch(() => [] as Listing[]),
   ]);
+  const merchandisingProductIds = new Set(homepageListings.flatMap((listing) => listing.products.map((product) => product.id)));
+  const unfeaturedProducts = products.filter((product) => !merchandisingProductIds.has(product.id));
   const { config } = homeSettings;
   const linkMap = await getActiveAffiliateLinkMap(books.filter((book) => book.commerceMode === "affiliate").map((book) => book.slug));
   const deals = books
