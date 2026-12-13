@@ -6,6 +6,7 @@ import Link from "next/link";
 import BookCard from "@/components/book-card";
 import { bookCategories, getSavings, type Book } from "@/lib/books";
 import {
+  getBookFacets,
   getPublishedBookCategories,
   getPublishedBooks,
   getPublishedProducts,
@@ -134,8 +135,8 @@ function SectionHeader({ id, title, subtitle, href, cta = "সব দেখু�
   );
 }
 
-const railClass = "-mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 sm:gap-4";
-const railItemClass = "w-[44%] min-w-[9.25rem] max-w-[13.5rem] shrink-0 snap-start sm:w-[28%] lg:w-[19%]";
+const railClass = "-mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 sm:gap-4 lg:grid lg:grid-cols-4 lg:overflow-visible xl:grid-cols-5";
+const railItemClass = "w-[44%] min-w-[9.25rem] max-w-[13.5rem] shrink-0 snap-start sm:w-[28%] lg:w-auto lg:max-w-none";
 
 function BookRow({ id, title, subtitle, href, books, linkMap, boxed = false }: {
   id?: string; title: string; subtitle?: string; href: string; books: Book[];
@@ -202,8 +203,8 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
   await connection();
   const { source } = await searchParams;
   const activeSource = source === "inhouse" || source === "partner" ? source : "all";
-  const [books, products, categories, homeSettings, homepageListings] = await Promise.all([
-    loadBooks(), loadProducts(), loadCategoryTiles(), loadHomeConfig(), getHomepageListings().catch(() => [] as Listing[]),
+  const [books, products, categories, homeSettings, homepageListings, discoveryFacets] = await Promise.all([
+    loadBooks(), loadProducts(), loadCategoryTiles(), loadHomeConfig(), getHomepageListings().catch(() => [] as Listing[]), getBookFacets(),
   ]);
   const merchandisingProductIds = new Set(homepageListings.flatMap((listing) => listing.products.map((product) => product.id)));
   const unfeaturedProducts = products.filter((product) => !merchandisingProductIds.has(product.id));
@@ -267,6 +268,25 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
         {/* Admin-managed collections and curated lists (Bestseller, Quick Deal, hand-picked lists…). */}
         <HomeMerchandising listings={homepageListings} />
 
+        <section className="mt-8 grid gap-4 md:grid-cols-2" aria-label="জনপ্রিয় লেখক ও প্রকাশনী">
+          {discoveryFacets.authors.length > 0 && (
+            <div id="authors" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <SectionHeader title="Popular Authors · জনপ্রিয় লেখক" href="/books" />
+              <div className="flex flex-wrap gap-2">
+                {discoveryFacets.authors.slice(0, 12).map((name) => <Link key={name} href={"/books?author=" + encodeURIComponent(name)} className="rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-emerald-400 hover:text-emerald-800">{name}</Link>)}
+              </div>
+            </div>
+          )}
+          {discoveryFacets.publishers.length > 0 && (
+            <div id="publishers" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <SectionHeader title="Popular Publishers · জনপ্রিয় প্রকাশনী" href="/books" />
+              <div className="flex flex-wrap gap-2">
+                {discoveryFacets.publishers.slice(0, 12).map((name) => <Link key={name} href={"/books?publisher=" + encodeURIComponent(name)} className="rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-emerald-400 hover:text-emerald-800">{name}</Link>)}
+              </div>
+            </div>
+          )}
+        </section>
+
         {/* Topic rail: one real cover per category that has books. */}
         {topics.length > 0 && (
           <section aria-labelledby="home-topics" className="mt-6">
@@ -310,7 +330,7 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
               ))}
             </div>
             {shownBooks.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {shownBooks.map((book) => <BookCard key={book.slug} book={book} buyLink={linkMap[book.slug] ?? null} />)}
               </div>
             ) : (
