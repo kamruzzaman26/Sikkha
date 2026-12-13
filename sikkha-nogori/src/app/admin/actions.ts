@@ -51,6 +51,7 @@ function parsePrice(value: string): number | undefined {
 
 function finishAction(status: string): never {
   revalidatePath("/admin");
+  revalidatePath("/admin/products");
   revalidatePath("/");
   revalidatePath("/books");
   revalidatePath("/books/[slug]", "page");
@@ -61,7 +62,7 @@ function finishAction(status: string): never {
   revalidatePath("/cart");
   revalidatePath("/checkout");
   revalidatePath("/wishlist");
-  redirect(`/admin?status=${status}`);
+  redirect(`/admin/products?status=${status}`);
 }
 
 export async function loginAdmin(formData: FormData) {
@@ -131,7 +132,7 @@ export async function logoutAdmin() {
 }
 
 export async function saveAffiliateLink(formData: FormData) {
-  const { supabase } = await requireAdmin("admin");
+  const { supabase } = await requirePermission("manage_products");
   const id = getFormValue(formData, "id");
   const productId = getFormValue(formData, "productId");
   const partner = getFormValue(formData, "partner");
@@ -141,7 +142,7 @@ export async function saveAffiliateLink(formData: FormData) {
     !isUuid(productId) ||
     !isAffiliatePartner(partner)
   ) {
-    redirect("/admin?status=invalid");
+    redirect("/admin/products?status=invalid");
   }
 
   const { data: partnerDomains, error: domainsError } = await supabase
@@ -159,7 +160,7 @@ export async function saveAffiliateLink(formData: FormData) {
     partnerDomains.map(({ hostname }) => hostname),
   );
   if (allowedHostnames.size === 0) {
-    redirect("/admin?status=partner-domain-unconfigured");
+    redirect("/admin/products?status=partner-domain-unconfigured");
   }
 
   const affiliateUrl = parseAffiliateUrl(
@@ -167,7 +168,7 @@ export async function saveAffiliateLink(formData: FormData) {
     allowedHostnames,
   );
   if (!affiliateUrl) {
-    redirect("/admin?status=invalid");
+    redirect("/admin/products?status=invalid");
   }
 
   const { data: product, error: productError } = await supabase
@@ -183,10 +184,10 @@ export async function saveAffiliateLink(formData: FormData) {
   }
 
   if (!product) {
-    redirect("/admin?status=product-not-found");
+    redirect("/admin/products?status=product-not-found");
   }
   if (product.commerce_mode !== "affiliate" || product.archived_at) {
-    redirect("/admin?status=product-not-affiliate");
+    redirect("/admin/products?status=product-not-affiliate");
   }
 
   const values = {
@@ -210,7 +211,7 @@ export async function saveAffiliateLink(formData: FormData) {
       });
     }
     if (!data) {
-      redirect("/admin?status=link-not-found");
+      redirect("/admin/products?status=link-not-found");
     }
 
     finishAction("updated");
@@ -233,7 +234,7 @@ export async function setAffiliateLinkStatus(formData: FormData) {
   const isActiveValue = getFormValue(formData, "isActive");
 
   if (!isUuid(id) || !["true", "false"].includes(isActiveValue)) {
-    redirect("/admin?status=invalid");
+    redirect("/admin/products?status=invalid");
   }
 
   if (isActiveValue === "true") {
@@ -250,10 +251,10 @@ export async function setAffiliateLinkStatus(formData: FormData) {
       });
     }
     if (!link) {
-      redirect("/admin?status=link-not-found");
+      redirect("/admin/products?status=link-not-found");
     }
     if (!isAffiliatePartner(link.partner ?? "")) {
-      redirect("/admin?status=invalid");
+      redirect("/admin/products?status=invalid");
     }
 
     const { data: product, error: productError } = await supabase
@@ -272,7 +273,7 @@ export async function setAffiliateLinkStatus(formData: FormData) {
       product.commerce_mode !== "affiliate" ||
       product.archived_at
     ) {
-      redirect("/admin?status=product-not-affiliate");
+      redirect("/admin/products?status=product-not-affiliate");
     }
 
     const { data: partnerDomains, error: domainsError } = await supabase
@@ -290,10 +291,10 @@ export async function setAffiliateLinkStatus(formData: FormData) {
       partnerDomains.map(({ hostname }) => hostname),
     );
     if (allowedHostnames.size === 0) {
-      redirect("/admin?status=partner-domain-unconfigured");
+      redirect("/admin/products?status=partner-domain-unconfigured");
     }
     if (!parseAffiliateUrl(link.url, allowedHostnames)) {
-      redirect("/admin?status=invalid");
+      redirect("/admin/products?status=invalid");
     }
   }
 
@@ -314,7 +315,7 @@ export async function setAffiliateLinkStatus(formData: FormData) {
     });
   }
   if (!data) {
-    redirect("/admin?status=link-not-found");
+    redirect("/admin/products?status=link-not-found");
   }
 
   finishAction(isActiveValue === "true" ? "activated" : "deactivated");
@@ -326,7 +327,7 @@ export async function softDeleteAffiliateLink(formData: FormData) {
   const reason = getFormValue(formData, "reason");
 
   if (!isUuid(id) || reason.length > 300) {
-    redirect("/admin?status=invalid");
+    redirect("/admin/products?status=invalid");
   }
 
   const { data: link, error: linkError } = await supabase
@@ -341,7 +342,7 @@ export async function softDeleteAffiliateLink(formData: FormData) {
     });
   }
   if (!link || link.deleted_at) {
-    redirect("/admin?status=link-not-found");
+    redirect("/admin/products?status=link-not-found");
   }
 
   const { data: { user } } = await supabase.auth.getUser();
@@ -375,7 +376,7 @@ export async function restoreAffiliateLink(formData: FormData) {
   const id = getFormValue(formData, "id");
 
   if (!isUuid(id)) {
-    redirect("/admin?status=invalid");
+    redirect("/admin/products?status=invalid");
   }
 
   const { data: link, error: linkError } = await supabase
@@ -391,7 +392,7 @@ export async function restoreAffiliateLink(formData: FormData) {
     });
   }
   if (!link) {
-    redirect("/admin?status=link-not-found");
+    redirect("/admin/products?status=link-not-found");
   }
 
   const { error } = await supabase
@@ -752,7 +753,7 @@ export async function saveProduct(formData: FormData) {
     (costPriceValue !== "" && costPrice === undefined) ||
     !Number.isFinite(markupPercent) || markupPercent < 0 || markupPercent > 10000 ||
     (pricingMode === "automatic" && (costPrice === null || costPrice === undefined))
-  ) redirect("/admin?status=product-invalid");
+  ) redirect("/admin/products?status=product-invalid");
 
   const priceValue = getFormValue(formData, "price");
   const listPriceValue = getFormValue(formData, "listPrice");
@@ -835,7 +836,7 @@ export async function saveProduct(formData: FormData) {
     (listPrice !== null && (price == null || listPrice < price)) ||
     !["", "true"].includes(isPublishedValue)
   ) {
-    redirect("/admin?status=product-invalid");
+    redirect("/admin/products?status=product-invalid");
   }
 
   const { data: type, error: typeError } = await supabase
@@ -849,7 +850,7 @@ export async function saveProduct(formData: FormData) {
     throw new Error("Unable to verify the product type.", { cause: typeError });
   }
   if (!type) {
-    redirect("/admin?status=product-type-invalid");
+    redirect("/admin/products?status=product-type-invalid");
   }
 
   let validatedCourseAffiliateUrl: string | null = null;
@@ -861,7 +862,7 @@ export async function saveProduct(formData: FormData) {
       !courseAffiliateUrlValue ||
       courseAffiliateUrlValue.length > 2048
     ) {
-      redirect("/admin?status=product-invalid");
+      redirect("/admin/products?status=product-invalid");
     }
     const { data: partnerDomains, error: domainsError } = await supabase
       .from("affiliate_partner_domains")
@@ -869,9 +870,9 @@ export async function saveProduct(formData: FormData) {
       .eq("partner", courseAffiliatePartner);
     if (domainsError) throw new Error("Unable to verify the course affiliate provider.", { cause: domainsError });
     const allowedHostnames = new Set(partnerDomains.map(({ hostname }) => hostname));
-    if (allowedHostnames.size === 0) redirect("/admin?status=partner-domain-unconfigured");
+    if (allowedHostnames.size === 0) redirect("/admin/products?status=partner-domain-unconfigured");
     validatedCourseAffiliateUrl = parseAffiliateUrl(courseAffiliateUrlValue, allowedHostnames) ?? null;
-    if (!validatedCourseAffiliateUrl) redirect("/admin?status=product-invalid");
+    if (!validatedCourseAffiliateUrl) redirect("/admin/products?status=product-invalid");
   }
 
   const values = {
@@ -917,7 +918,7 @@ export async function saveProduct(formData: FormData) {
         });
       }
       if (activeLinks.length > 0) {
-        redirect("/admin?status=deactivate-links-first");
+        redirect("/admin/products?status=deactivate-links-first");
       }
     }
 
@@ -936,14 +937,14 @@ export async function saveProduct(formData: FormData) {
 
     if (error) {
       if (error.code === "23505") {
-        redirect("/admin?status=product-exists");
+        redirect("/admin/products?status=product-exists");
       }
       throw new Error("Unable to update the catalog product.", {
         cause: error,
       });
     }
     if (!data) {
-      redirect("/admin?status=product-not-found");
+      redirect("/admin/products?status=product-not-found");
     }
 
     if (categoriesSubmitted) {
@@ -992,7 +993,7 @@ export async function saveProduct(formData: FormData) {
 
   if (error) {
     if (error.code === "23505") {
-      redirect("/admin?status=product-exists");
+      redirect("/admin/products?status=product-exists");
     }
     throw new Error(
       "Unable to add the catalog product. Confirm that its slug is unique.",
@@ -1037,7 +1038,7 @@ export async function setProductArchiveStatus(formData: FormData) {
   const archiveValue = getFormValue(formData, "archive");
 
   if (!isUuid(id) || !["true", "false"].includes(archiveValue)) {
-    redirect("/admin?status=product-invalid");
+    redirect("/admin/products?status=product-invalid");
   }
 
   const archived = archiveValue === "true";
@@ -1058,7 +1059,7 @@ export async function setProductArchiveStatus(formData: FormData) {
     });
   }
   if (!data) {
-    redirect("/admin?status=product-not-found");
+    redirect("/admin/products?status=product-not-found");
   }
 
   await logActivity(
@@ -1081,13 +1082,13 @@ export async function addProductType(formData: FormData) {
     !label ||
     label.length > 120
   ) {
-    redirect("/admin?status=product-type-invalid");
+    redirect("/admin/products?status=product-type-invalid");
   }
 
   const { error } = await supabase.from("product_types").insert({ slug, label });
   if (error) {
     if (error.code === "23505") {
-      redirect("/admin?status=product-type-exists");
+      redirect("/admin/products?status=product-type-exists");
     }
     throw new Error("Unable to add the product type.", { cause: error });
   }
