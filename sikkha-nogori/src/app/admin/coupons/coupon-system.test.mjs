@@ -37,6 +37,7 @@ test("admin edit requires marketing permission, validates limits and records act
   assert.match(editAction, /logActivity\(supabase, "coupon_updated"/);
   assert.match(editAction, /discountType === "percent" \? 100/);
   assert.match(editAction, /usageLimit < existing\.used_count/);
+  assert.match(editAction, /updateQuery\.lte\(\"used_count\", usageLimit\)/);
   assert.match(editAction, /perUserLimit !== null && \(!Number\.isInteger\(perUserLimit\) \|\| perUserLimit < 1/);
   assert.match(editAction, /discount_type: discountType/);
   assert.match(editAction, /max_discount: maxDiscount/);
