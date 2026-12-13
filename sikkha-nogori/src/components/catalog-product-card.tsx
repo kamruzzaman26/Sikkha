@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { ProductCover } from "@/components/product-cover";
 import Link from "next/link";
 import { formatBDT } from "@/lib/money";
 import type { CatalogProduct, PublishedProductType } from "@/lib/catalog";
@@ -46,24 +46,7 @@ export async function CatalogProductCard({
         >
           {isDirect ? "Sikkha Nogori" : "Partner"}
         </span>
-        {product.image_url ? (
-          <Image
-            src={product.image_url}
-            alt={`${product.title} product image`}
-            width={240}
-            height={320}
-            unoptimized
-            className="h-full w-full max-h-full max-w-full object-contain transition duration-300 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <span
-            role="img"
-            aria-label={`${product.title} has no image`}
-            className="flex h-full w-24 items-center justify-center rounded-lg border border-slate-200 bg-white px-2 text-center text-xs font-semibold text-slate-400"
-          >
-            No image
-          </span>
-        )}
+        <ProductCover src={product.image_url} title={product.title} alt={`${product.title} product image`} className="h-full w-full max-h-full max-w-full object-contain transition duration-300 group-hover:scale-[1.03]" />
       </Link>
 
       <div className="flex flex-1 flex-col p-2.5 sm:p-3">

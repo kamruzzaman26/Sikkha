@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { ProductCover } from "@/components/product-cover";
 import Link from "next/link";
 import { formatPrice, getSavings, type Book } from "@/lib/books";
 import type { PublicAffiliateLink } from "@/lib/supabase/affiliate-links";
@@ -46,26 +46,7 @@ export default function BookCard({
         >
           {buyLink ? "Partner" : isDirect ? "Sikkha Nogori" : book.productId ? "Catalog" : "Sample"}
         </span>
-        {book.imageUrl ? (
-          <Image
-            src={book.imageUrl}
-            alt={`${book.title} book cover`}
-            width={240}
-            height={320}
-            unoptimized
-            className="h-full w-full max-h-full max-w-full object-contain transition duration-300 group-hover:scale-[1.03]"
-          />
-        ) : book.productId ? (
-          <span
-            role="img"
-            aria-label={`${book.title} has no cover image`}
-            className="flex h-full max-h-full w-24 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-center text-sm font-semibold text-slate-400"
-          >
-            No cover
-          </span>
-        ) : (
-          <BookCover book={book} className="max-h-32 sm:max-h-44" />
-        )}
+        <ProductCover src={book.imageUrl} title={book.title} alt={`${book.title} book cover`} className="h-full w-full max-h-full max-w-full object-contain transition duration-300 group-hover:scale-[1.03]" />
       </Link>
 
       <div className="flex flex-1 flex-col p-2.5 sm:p-3">
