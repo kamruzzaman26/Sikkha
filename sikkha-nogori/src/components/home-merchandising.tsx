@@ -2,7 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CatalogProductCard } from "@/components/catalog-product-card";
-import { getHomepageListings } from "@/lib/merchandising";
+import type { Listing } from "@/lib/merchandising";
 
 async function Rows() {
   await connection();
@@ -15,7 +15,7 @@ async function Rows() {
   if (listings.length === 0) return null;
   return (
     <>
-      {listings.map((listing) => (
+      {uniqueListings.map((listing) => (
         <section key={`${listing.kind}-${listing.id}`} aria-label={listing.title} className="mt-8">
           <div className="mb-3 flex items-end justify-between gap-3">
             <div className="min-w-0">
