@@ -5,7 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 async function AdminEntry({
   searchParams,
-}: PageProps<"/admin">) {
+}: Pick<PageProps<"/admin">, "searchParams">): Promise<never> {
   await connection();
   const supabase = await createSupabaseServerClient();
   const {
@@ -14,7 +14,7 @@ async function AdminEntry({
   } = await supabase.auth.getUser();
 
   if (userError) throw new Error("Unable to verify the signed-in user.", { cause: userError });
-  if (!user) redirect("/admin/login");
+  if (!user) return redirect("/admin/login");
 
   const [reports, products, legacyAdmin] = await Promise.all([
     supabase.rpc("has_permission", { p_permission: "view_reports" }),
@@ -32,13 +32,13 @@ async function AdminEntry({
   const suffix = statusValue ? `?status=${encodeURIComponent(statusValue)}` : "";
 
   if (reports.data === true || legacyAdmin.data === true) {
-    redirect(`/admin/dashboard${suffix}`);
+    return redirect(`/admin/dashboard${suffix}`);
   }
   if (products.data === true) {
-    redirect(`/admin/products${suffix}`);
+    return redirect(`/admin/products${suffix}`);
   }
 
-  redirect("/admin/login?error=unauthorized");
+  return redirect("/admin/login?error=unauthorized");
 }
 
 export default function AdminPage({ searchParams }: PageProps<"/admin">) {
