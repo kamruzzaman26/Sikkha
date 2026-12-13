@@ -3,7 +3,7 @@
 import { useActionState, useRef, useState, useTransition } from "react";
 import { previewCoupon, type CouponPreview } from "@/app/checkout/coupon-actions";
 
-export type PublicCoupon = { code: string; percent: number; description: string; expiresAt: string | null; minOrder: number };
+export type PublicCoupon = { code: string; discountType: "percent" | "fixed"; discountValue: number; maxDiscount: number | null; description: string; expiresAt: string | null; minOrder: number };
 
 const money = (n: number) => `৳${n.toLocaleString("bn-BD", { maximumFractionDigits: 2 })}`;
 
@@ -61,7 +61,7 @@ export function CouponField({ coupons, initialCode = "" }: { coupons: PublicCoup
         )}
         {result.state === "ok" && (
           <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
-            <p className="font-bold">✓ {result.code} প্রয়োগ হয়েছে — {result.percent}% ছাড়</p>
+            <p className="font-bold">✓ {result.code} প্রয়োগ হয়েছে — {result.percent > 0 ? `${result.percent}% ছাড়` : "নির্দিষ্ট অঙ্কের ছাড়"}</p>
             <p className="mt-1">পণ্যের মূল্য {money(result.subtotal)} · ছাড় −{money(result.discount)} · <b>প্রদেয় {money(result.total)}</b></p>
             <p className="mt-1 text-xs text-emerald-800">ডেলিভারি চার্জ (থাকলে) আলাদা। চূড়ান্ত অর্ডারে মূল্য সার্ভার আবার যাচাই করবে।</p>
           </div>
@@ -82,7 +82,7 @@ export function CouponField({ coupons, initialCode = "" }: { coupons: PublicCoup
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span className="font-mono text-base font-extrabold tracking-wider text-emerald-900">{c.code}</span>
-                    <span className="rounded-full bg-emerald-700 px-2.5 py-0.5 text-xs font-bold text-white">{c.percent}% ছাড়</span>
+                    <span className="rounded-full bg-emerald-700 px-2.5 py-0.5 text-xs font-bold text-white">{c.discountType === "fixed" ? `৳${c.discountValue} ছাড়` : `${c.discountValue}% ছাড়`}</span>
                   </span>
                   {c.description && <span className="mt-1 block text-sm text-slate-700">{c.description}</span>}
                   <span className="mt-1 block text-xs text-slate-500">
