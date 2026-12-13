@@ -226,7 +226,7 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
   const popularBookCategories = (await getPublishedBookCategories()) ?? [];
   // Topic rail and collection blocks: categories that actually have books, with real covers.
   const topics = popularBookCategories
-    .map((category) => ({ category, books: books.filter((book) => book.category === category) }))
+    .map((category) => ({ category, books: books.filter((book) => book.category === category && !dealSlugs.has(book.slug) && !arrivalSlugs.has(book.slug)) }))
     .filter((topic) => topic.books.length > 0);
 
   return (
