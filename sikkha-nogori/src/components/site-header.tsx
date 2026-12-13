@@ -292,11 +292,7 @@ export function SiteHeader({
               )}
               {!topBar.note && !topBar.helpline && <span>বই ও শেখার উপকরণের ক্যাটালগ</span>}
             </span>
-            <nav aria-label="Top links" className="flex items-center gap-3">
-              <Link href="/about" className="hover:underline">আমাদের সম্পর্কে</Link>
-              <span aria-hidden="true" className="text-emerald-300">|</span>
-              <Link href="/contact" className="hover:underline">যোগাযোগ</Link>
-            </nav>
+            <nav aria-label="Top utility links" className="flex items-center gap-4 font-medium"><Link href="/account/orders" className="hover:underline">অর্ডার ট্র্যাক করুন</Link><Link href="/courses" className="hover:underline">অনলাইন কোর্স</Link><Link href="/products?category=সুপার%20স্টোর" className="hover:underline">সুপার স্টোর</Link></nav>
           </div>
         </div>
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-2 px-3 py-2 sm:px-6 lg:flex-nowrap lg:gap-5 lg:px-8">
@@ -357,9 +353,9 @@ export function SiteHeader({
                 aria-expanded={accountOpen}
                 aria-controls="account-menu"
                 onClick={() => setAccountOpen((open) => !open)}
-                className={iconButtonClass}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
               >
-                <Icon name="user" />
+                <Icon name="user" /><span className="hidden md:inline">Sign In</span>
               </button>
               {accountOpen && (
                 <div
