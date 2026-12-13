@@ -1,18 +1,18 @@
 import Link from "next/link";
-import { connection } from "next/server";
-import { Suspense } from "react";
 import { CatalogProductCard } from "@/components/catalog-product-card";
 import type { Listing } from "@/lib/merchandising";
 
-async function Rows() {
-  await connection();
-  let listings: Awaited<ReturnType<typeof getHomepageListings>> = [];
-  try {
-    listings = await getHomepageListings();
-  } catch {
-    return null; // The homepage must never fail because of an optional section.
-  }
+function Rows({ listings }: { listings: Listing[] }) {
   if (listings.length === 0) return null;
+  const seen = new Set<string>();
+  const uniqueListings = listings.map((listing) => ({
+    ...listing,
+    products: listing.products.filter((product) => {
+      if (seen.has(product.id)) return false;
+      seen.add(product.id);
+      return true;
+    }),
+  })).filter((listing) => listing.products.length > 0);
   return (
     <>
       {uniqueListings.map((listing) => (
@@ -35,10 +35,6 @@ async function Rows() {
   );
 }
 
-export function HomeMerchandising() {
-  return (
-    <Suspense fallback={null}>
-      <Rows />
-    </Suspense>
-  );
+export function HomeMerchandising({ listings }: { listings: Listing[] }) {
+  return <Rows listings={listings} />;
 }
