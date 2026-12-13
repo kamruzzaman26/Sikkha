@@ -206,16 +206,20 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
   ]);
   const { config } = homeSettings;
   const linkMap = await getActiveAffiliateLinkMap(books.filter((book) => book.commerceMode === "affiliate").map((book) => book.slug));
-  const newArrivals = books.slice(0, 12);
-  const shownBooks = books
-    .filter((book) => activeSource === "inhouse" ? book.commerceMode === "direct" : activeSource === "partner" ? book.commerceMode === "affiliate" : true)
-    .slice(0, 12);
   const deals = books
     .map((book) => ({ book, savings: getSavings(book.price, book.listPrice) }))
     .filter((item) => item.savings !== null)
     .sort((a, b) => (b.savings?.percent ?? 0) - (a.savings?.percent ?? 0))
     .slice(0, 12)
     .map((item) => item.book);
+  const dealSlugs = new Set(deals.map((book) => book.slug));
+  const newArrivals = books.filter((book) => !dealSlugs.has(book.slug)).slice(0, 12);
+  const arrivalSlugs = new Set(newArrivals.map((book) => book.slug));
+  // Each merchandising tier consumes its own items before the remaining catalog grid.
+  const shownBooks = books
+    .filter((book) => !dealSlugs.has(book.slug) && !arrivalSlugs.has(book.slug))
+    .filter((book) => activeSource === "inhouse" ? book.commerceMode === "direct" : activeSource === "partner" ? book.commerceMode === "affiliate" : true)
+    .slice(0, 12);
   const popularBookCategories = (await getPublishedBookCategories()) ?? [];
   // Topic rail and collection blocks: categories that actually have books, with real covers.
   const topics = popularBookCategories
