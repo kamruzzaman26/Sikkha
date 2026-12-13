@@ -9,6 +9,7 @@ import { WishlistButton } from "@/components/wishlist-button";
 import { AddToCartButton } from "@/components/add-to-cart-button";
 import { ShareButton } from "@/components/share-button";
 import { RatingStars } from "@/components/rating-stars";
+import { BookPreviewDialog } from "@/components/book-preview-dialog";
 import BookFeedback from "@/components/book-feedback";
 import { createSupabasePublicServerClient } from "@/lib/supabase/server";
 import { getActiveAffiliateLinks } from "@/lib/supabase/affiliate-links";
@@ -180,10 +181,11 @@ async function BookDetails({
 
             <section className="min-w-0">
               <h1 className="text-lg font-extrabold leading-snug text-slate-950 sm:text-3xl">{book.title}</h1>
+              <BookPreviewDialog title={book.title} description={book.description ?? ""} />
               {book.edition && <p className="mt-1 text-sm text-slate-500">{book.edition}</p>}
               <div className="mt-2 space-y-1 text-sm text-slate-600">
-                {book.author && <p>Author: <span className="font-semibold text-blue-700">{book.author}</span></p>}
-                {book.publisher && <p>Publisher: <span className="font-medium text-slate-800">{book.publisher}</span></p>}
+                {book.author && <p>Author: <Link href={`/books?q=${encodeURIComponent(book.author)}`} className="font-semibold text-blue-700 hover:underline">{book.author}</Link></p>}
+                {book.publisher && <p>Publisher: <Link href={`/books?q=${encodeURIComponent(book.publisher)}`} className="font-medium text-slate-800 hover:underline">{book.publisher}</Link></p>}
                 {book.category && <p>Category: <span className="font-semibold text-blue-700">{book.category}</span></p>}
               </div>
               <RatingStars rating={ratingAverage} count={ratingCount} />
