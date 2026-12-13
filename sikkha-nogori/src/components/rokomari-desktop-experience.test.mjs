@@ -37,17 +37,26 @@ test("book and product listings render a desktop filter column and five-column g
   for (const page of [books, products]) {
     assert.ok(page.includes("lg:grid-cols-[260px_minmax(0,1fr)]"));
     assert.ok(page.includes("md:grid-cols-3"));
-    assert.ok(page.includes("lg:grid-cols-4"));
-    assert.ok(page.includes("xl:grid-cols-5"));
+    assert.ok(page.includes("lg:grid-cols-5"));
+    assert.ok(page.includes("xl:grid-cols-6"));
+    assert.ok(page.includes("grid-cols-2 gap-2.5"));
   }
 });
 
 test("desktop book and product covers use a consistent portrait aspect ratio", async () => {
   const bookCard = await read("components/book-card.tsx");
   const productCard = await read("components/catalog-product-card.tsx");
-  assert.ok(bookCard.includes("aspect-[3/4]"));
-  assert.ok(productCard.includes("aspect-[3/4]"));
+  assert.ok(bookCard.includes("aspect-[2/3]"));
+  assert.ok(productCard.includes("aspect-[2/3]"));
+  assert.ok(bookCard.includes("max-h-[165px]"));
+  assert.ok(productCard.includes("max-h-[165px]"));
   assert.ok(productCard.includes("Buy on Rokomari"));
+  assert.ok(!bookCard.includes("book.publisher"));
+  assert.ok(!productCard.includes("product.publisher"));
+  assert.ok(!bookCard.includes("Partner-listed price; may change"));
+  assert.ok(!productCard.includes(">DEMO</span>"));
+  assert.ok(bookCard.includes("text-xs font-semibold leading-[1.125rem]"));
+  assert.ok(productCard.includes("text-xs font-semibold leading-[1.125rem]"));
 });
 
 test("homepage surfaces popular authors and publishers from existing book facets", async () => {
@@ -68,4 +77,16 @@ test("Next.js 16 request-time homepage data stays behind connection and Suspense
   assert.ok(page.includes("<Suspense"));
   assert.ok(books.includes("<Suspense"));
   assert.ok(products.includes("<Suspense"));
+});
+
+
+test("card rating rows are omitted until real review counts exist", async () => {
+  const ratings = await read("components/rating-stars.tsx");
+  assert.ok(ratings.includes("if (typeof count !== \"number\" || count <= 0) return null"));
+});
+
+test("homepage rails keep compact mobile widths and six-column desktop density", async () => {
+  const home = await read("components/home-content.tsx");
+  assert.ok(home.includes("w-[158px] min-w-[148px] max-w-[158px]"));
+  assert.ok(home.includes("lg:grid-cols-5 lg:overflow-visible xl:grid-cols-6"));
 });
