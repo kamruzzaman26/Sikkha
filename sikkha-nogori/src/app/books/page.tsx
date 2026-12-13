@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import BookCard from "@/components/book-card";
 import { getActiveAffiliateLinkMap } from "@/lib/supabase/affiliate-links";
 import MobileCatalogFilters from "@/components/mobile-catalog-filters";
+import { DesktopCatalogSidebar } from "@/components/desktop-catalog-sidebar";
 import {
   bookCategories,
   books,
@@ -184,6 +185,7 @@ async function BookResults({
         )}
 
         <section className="mt-2 space-y-5">
+          <div className="lg:hidden">
           <div className="rounded-xl border border-slate-100 bg-white p-3 shadow-sm sm:p-4">
             <div>
               <MobileCatalogFilters
@@ -201,7 +203,11 @@ async function BookResults({
               ))}
             </nav>
           </div>
+          </div>
 
+          <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+          <DesktopCatalogSidebar action="/books" query={query} sort={sort} category={category} categories={categoryOptions} authors={facets.authors} publishers={facets.publishers} selectedAuthors={authors} selectedPublishers={publishers} inStock={inStock} />
+          <div className="min-w-0 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p aria-live="polite" className="text-sm font-medium text-slate-600">
               Showing <span className="font-bold text-slate-900">{total}</span> {bookPage === null ? "sample " : ""}{total === 1 ? "book" : "books"}
@@ -214,7 +220,7 @@ async function BookResults({
 
           {matchingBooks.length > 0 ? (
             <>
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {matchingBooks.map((book) => (
                   <BookCard key={book.slug} book={book} buyLink={affiliateLinkMap[book.slug] ?? null} />
                 ))}
@@ -234,6 +240,8 @@ async function BookResults({
               <Link href="/books" className="mt-5 inline-flex rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">সব বই দেখুন</Link>
             </div>
           )}
+          </div>
+          </div>
         </section>
     </div>
   );
