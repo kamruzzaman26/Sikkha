@@ -60,7 +60,7 @@ async function CheckoutContent({
     searchParams,
   ]);
   const { data: couponRows } = user ? await supabase.rpc("get_public_coupons") : { data: null };
-  const publicCoupons = (couponRows ?? []) as { code: string; description: string; discount_percent: number; expires_at: string | null; min_order_amount: number }[];
+  const publicCoupons = (couponRows ?? []) as { code: string; description: string; discount_percent: number; discount_type: "percent" | "fixed"; discount_value: number; max_discount: number | null; expires_at: string | null; min_order_amount: number }[];
   const initialCoupon = (Array.isArray(params.couponCode) ? params.couponCode[0] : params.couponCode ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
   const status = Array.isArray(params.status) ? params.status[0] : params.status;
   const message =
@@ -170,7 +170,9 @@ async function CheckoutContent({
               initialCode={initialCoupon}
               coupons={publicCoupons.map((c) => ({
                 code: c.code,
-                percent: Number(c.discount_percent),
+                discountType: c.discount_type,
+                discountValue: Number(c.discount_value),
+                maxDiscount: c.max_discount === null ? null : Number(c.max_discount),
                 description: c.description,
                 expiresAt: c.expires_at,
                 minOrder: Number(c.min_order_amount),
