@@ -18,6 +18,7 @@ const failure: Record<string, string> = {
   expired: "এই কুপনের মেয়াদ শেষ হয়ে গেছে।",
   used_up: "এই কুপনের ব্যবহারের সীমা শেষ।",
   min_order: "এই কুপনের জন্য আরও বেশি মূল্যের অর্ডার প্রয়োজন।",
+  per_user_limit: "আপনি এই কুপনটি ব্যবহারের নির্ধারিত সীমা পূরণ করেছেন।",
 };
 
 /** Sum of the selected products' current server prices (never trusts the browser). */
