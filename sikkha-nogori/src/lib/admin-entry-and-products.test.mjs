@@ -23,7 +23,7 @@ test("products route retains permission and Suspense boundaries with a compact h
   assert.ok(page.includes('overflow-x-auto rounded-xl border border-slate-200 bg-white'));
   assert.ok(page.includes("min-w-[760px] table-fixed"));
   assert.ok(page.includes("AdminProductEditDialog"));
-  assert.ok(!page.includes("break-all font-mono text-xs text-slate-500">{product.slug}</p>"));
+  assert.ok(!page.includes('break-all font-mono text-xs text-slate-500">{product.slug}</p>'));
 });
 
 test("product editing drawer includes cover upload, slug field, and affiliate URL editor", async () => {
