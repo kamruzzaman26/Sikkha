@@ -321,8 +321,8 @@ export function SiteHeader({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={topBar.logoUrl} alt="" className="size-10 shrink-0 rounded-xl object-contain" />
               ) : (
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#006b4f] text-base font-extrabold text-white">
-                  {(topBar.brandName || "শিক্ষা নগরী").slice(0, 1)}
+                <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#006b4f] text-base font-extrabold text-white">
+                  শি
                 </span>
               )}
               <span className="min-w-0">
