@@ -61,7 +61,7 @@ export function DesktopCatalogSidebar({
 function Facet({ title, name, options, selected }: { title: string; name: string; options: string[]; selected: string[] }) {
   const visible = options.slice(0, 12);
   return (
-    <fieldset className="border-t border-slate-100 pt-4">
+    <fieldset id={name === "author" ? "authors" : "publishers"} className="border-t border-slate-100 pt-4">
       <legend className="mb-2 text-sm font-bold text-slate-800">{title}</legend>
       <div className="max-h-56 space-y-1 overflow-y-auto pr-1">
         {visible.map((value) => (
