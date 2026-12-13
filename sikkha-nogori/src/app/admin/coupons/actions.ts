@@ -105,7 +105,7 @@ export async function updateCoupon(form: FormData) {
   }
 
   const legacyPercent = discountType === "percent" ? value : 1;
-  const { error } = await supabase.from("coupons").update({
+  let updateQuery = supabase.from("coupons").update({
     description,
     discount_type: discountType,
     discount_value: Math.round(value * 100) / 100,
@@ -120,7 +120,12 @@ export async function updateCoupon(form: FormData) {
     show_publicly: showPublicly,
     updated_at: new Date().toISOString(),
   }).eq("id", id);
+  // Recheck the usage floor in the UPDATE predicate to close the race with a
+  // checkout redeeming the coupon after the earlier friendly validation read.
+  if (usageLimit !== null) updateQuery = updateQuery.lte("used_count", usageLimit);
+  const { data: updated, error } = await updateQuery.select("id").maybeSingle();
   if (error) throw new Error("Unable to update the coupon.", { cause: error });
+  if (!updated) redirect(`${BASE}?status=usage-limit-too-low`);
 
   await logActivity(supabase, "coupon_updated", "coupons", id, {
     discount_type: discountType,
