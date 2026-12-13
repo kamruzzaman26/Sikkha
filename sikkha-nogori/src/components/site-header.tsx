@@ -419,8 +419,8 @@ export function SiteHeader({
             <Link href="/products?category=সুপার%20স্টোর" className="shrink-0 hover:text-emerald-800">সুপার স্টোর</Link>
             <Link href="/products?category=ইলেকট্রনিক্স" className="shrink-0 hover:text-emerald-800">ইলেকট্রনিক্স</Link>
             <Link href="/courses" className="shrink-0 hover:text-emerald-800">অনলাইন কোর্স</Link>
-            <Link href="/books#authors" className="shrink-0 hover:text-emerald-800">লেখক</Link>
-            <Link href="/books#publishers" className="shrink-0 hover:text-emerald-800">প্রকাশনী</Link>
+            <Link href="/#authors" className="shrink-0 hover:text-emerald-800">লেখক</Link>
+            <Link href="/#publishers" className="shrink-0 hover:text-emerald-800">প্রকাশনী</Link>
           </div>
         </nav>
       </header>
