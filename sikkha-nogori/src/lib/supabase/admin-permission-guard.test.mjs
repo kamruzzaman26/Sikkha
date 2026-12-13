@@ -7,7 +7,7 @@ import path from "node:path";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const migrationPath = path.resolve(
   here,
-  "../../../supabase/migrations/20261213210000_staff_role_admin_sync_and_products_rls.sql",
+  "../../../../supabase/migrations/20261213210000_staff_role_admin_sync_and_products_rls.sql",
 );
 const [admin, migration] = await Promise.all([
   readFile(path.join(here, "admin.ts"), "utf8"),
