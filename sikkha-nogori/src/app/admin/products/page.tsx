@@ -1133,18 +1133,18 @@ async function AdminContent({
                               </td>
                               <td className="px-3 py-2">
                                 <p className="truncate text-xs font-medium text-slate-700" title={categoryLabel}>{categoryLabel}</p>
-                                <span className={\`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold \${channel.className}\`}>{channel.label}</span>
+                                <span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${channel.className}`}>{channel.label}</span>
                               </td>
                               <td className="px-3 py-2">
-                                <p className="text-xs font-bold tabular-nums text-slate-900">{product.price !== null && product.price !== undefined ? \`৳\${Number(product.price).toLocaleString("en-BD")}\` : "—"}</p>
-                                <span className={\`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold \${stateClass}\`}>{state}</span>
+                                <p className="text-xs font-bold tabular-nums text-slate-900">{product.price !== null && product.price !== undefined ? `৳${Number(product.price).toLocaleString("en-BD")}` : "—"}</p>
+                                <span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${stateClass}`}>{state}</span>
                               </td>
                               <td className="px-3 py-2">
                                 <div className="flex items-center justify-end gap-1.5">
                                   <AdminProductEditDialog title={product.title}>
                                     <ProductForm
                                       product={product}
-                                      idPrefix={\`product-\${product.id}\`}
+                                      idPrefix={`product-${product.id}`}
                                       productTypes={productTypes}
                                       courseAffiliateFields={product.product_type === "course" && product.commerce_mode === "affiliate"}
                                       courseAffiliateLink={courseAffiliateByProduct.get(product.id) ?? null}
