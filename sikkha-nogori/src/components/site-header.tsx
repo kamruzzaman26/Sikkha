@@ -351,7 +351,7 @@ export function SiteHeader({
                 onClick={() => setAccountOpen((open) => !open)}
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
               >
-                <Icon name="user" /><span className="hidden md:inline">Sign In</span>
+                <Icon name="user" /><span className="hidden md:inline">{identity ? "Account" : "Sign In"}</span>
               </button>
               {accountOpen && (
                 <div
