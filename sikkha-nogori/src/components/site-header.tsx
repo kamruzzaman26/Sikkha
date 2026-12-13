@@ -283,9 +283,9 @@ export function SiteHeader({
           </div>
         )}
         {/* Slim top bar (desktop): only links to pages that exist; no unverified claims. */}
-        <div className="hidden bg-emerald-800 text-[11px] text-white sm:block">
-          <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-1 lg:px-8">
-            <span className="flex items-center gap-4 font-medium text-emerald-50">
+        <div className="hidden min-w-0 bg-emerald-800 text-[11px] text-white sm:block">
+          <div className="mx-auto flex max-w-7xl min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-6 py-1 lg:px-8">
+            <span className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 font-medium text-emerald-50">
               {topBar.note && <span>{topBar.note}</span>}
               {topBar.helpline && (
                 <a href={`tel:${topBar.helpline.replace(/[^+\d]/g, "")}`} className="hover:underline">হেল্পলাইন: {topBar.helpline}</a>
@@ -315,7 +315,7 @@ export function SiteHeader({
             <Link
               href="/"
               aria-label="Sikkha Nogori — Home"
-              className="flex min-w-0 items-center gap-2 rounded-xl p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+              className="flex min-w-0 items-center gap-3 rounded-xl p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
             >
               {topBar.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
