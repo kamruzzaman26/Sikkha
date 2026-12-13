@@ -33,7 +33,7 @@ export async function createCoupon(form: FormData) {
 
   if (
     !/^[A-Z0-9]{3,20}$/.test(code) ||
-    !(percent > 0 && percent <= 90) ||
+    !(percent > 0 && percent <= 100) ||
     description.length > 140 ||
     !(minOrder >= 0 && minOrder <= 10_000_000) ||
     (usageLimit !== null && (!Number.isInteger(usageLimit) || usageLimit < 1 || usageLimit > 1_000_000)) ||
