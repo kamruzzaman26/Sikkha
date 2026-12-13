@@ -81,7 +81,7 @@ export function SiteSearch() {
   return (
     <div ref={rootRef} className="relative order-3 w-full lg:order-none lg:min-w-0 lg:flex-1">
       <form action="/search" method="get" role="search">
-        <label className="sr-only" htmlFor="site-search">বইয়ের নাম, লেখক বা কোর্স খুঁজুন</label>
+        <label className="sr-only" htmlFor="site-search">বই, লেখক বা প্রকাশনীর নাম লিখুন</label>
         <div className="flex min-h-11 rounded-xl border border-slate-200 bg-[#f8faf9] p-1 transition focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-100">
           <span aria-hidden="true" className="flex items-center pl-2.5 text-slate-500">
             <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
