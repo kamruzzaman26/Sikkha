@@ -8,7 +8,7 @@ import { RatingStars } from "@/components/rating-stars";
 import { StockLabel } from "@/components/stock-label";
 
 function partnerLabel(partner: string | null): string {
-  if (partner === "rokomari") return "রকমারিতে কিনুন";
+  if (partner === "rokomari") return "Buy on Rokomari";
   if (partner === "10_minute_school") return "10 Minute School-এ কিনুন";
   return "পার্টনারের সাইটে কিনুন";
 }
@@ -33,7 +33,7 @@ export default function BookCard({
       <Link
         href={`/books/${book.slug}`}
         aria-label={`Book details: ${book.title}`}
-        className="relative flex h-32 items-center justify-center overflow-hidden bg-slate-50 p-1.5 sm:h-48"
+        className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden bg-slate-50 p-2"
       >
         <span
           className={`absolute right-1.5 top-1.5 z-10 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
@@ -59,7 +59,7 @@ export default function BookCard({
           <div className="mt-0.5 grid gap-0.5 text-xs text-slate-500">
             {book.author && (
               <Link
-                href={`/books?q=${encodeURIComponent(book.author)}`}
+                href={`/books?author=${encodeURIComponent(book.author)}`}
                 aria-label={`Search books by author ${book.author}`}
                 className="truncate hover:text-emerald-800 hover:underline"
               >
@@ -68,7 +68,7 @@ export default function BookCard({
             )}
             {book.publisher && (
               <Link
-                href={`/books?q=${encodeURIComponent(book.publisher)}`}
+                href={`/books?publisher=${encodeURIComponent(book.publisher)}`}
                 aria-label={`Search books by publisher ${book.publisher}`}
                 className="truncate hover:text-emerald-800 hover:underline"
               >
