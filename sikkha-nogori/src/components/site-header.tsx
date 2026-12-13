@@ -286,10 +286,10 @@ export function SiteHeader({
         <div className="hidden min-w-0 bg-emerald-800 text-[11px] text-white sm:block">
           <div className="mx-auto flex max-w-7xl min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-6 py-1 lg:px-8">
             <span className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 font-medium text-emerald-50">
-              {topBar.note && <span>{topBar.note}</span>}
               {topBar.helpline && (
                 <a href={`tel:${topBar.helpline.replace(/[^+\d]/g, "")}`} className="hover:underline">হেল্পলাইন: {topBar.helpline}</a>
               )}
+              {topBar.note && <span>{topBar.note}</span>}
               {!topBar.note && !topBar.helpline && <span>বই ও শেখার উপকরণের ক্যাটালগ</span>}
             </span>
             <nav aria-label="Top utility links" className="flex items-center gap-4 font-medium"><Link href="/account/orders" className="hover:underline">অর্ডার ট্র্যাক করুন</Link><Link href="/courses" className="hover:underline">অনলাইন কোর্স</Link><Link href="/products?category=সুপার%20স্টোর" className="hover:underline">সুপার স্টোর</Link></nav>
@@ -325,11 +325,7 @@ export function SiteHeader({
                 <span className="block truncate text-base font-extrabold leading-tight text-[#064b3b] sm:text-lg">
                   {topBar.brandName || "শিক্ষা নগরী"}
                 </span>
-                {(topBar.tagline || !topBar.brandName) && (
-                  <span className="hidden max-w-[16rem] truncate text-[11px] font-medium text-slate-500 min-[390px]:block">
-                    {topBar.tagline || "Sikkha Nogori"}
-                  </span>
-                )}
+                <span className="hidden max-w-[16rem] truncate text-[11px] font-medium text-slate-500 min-[390px]:block">{topBar.tagline || "Sikkha Nogori"}</span>
               </span>
             </Link>
           </div>
