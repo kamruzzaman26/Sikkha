@@ -135,8 +135,8 @@ function SectionHeader({ id, title, subtitle, href, cta = "সব দেখু�
   );
 }
 
-const railClass = "-mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 sm:gap-4 lg:grid lg:grid-cols-4 lg:overflow-visible xl:grid-cols-5";
-const railItemClass = "w-[44%] min-w-[9.25rem] max-w-[13.5rem] shrink-0 snap-start sm:w-[28%] lg:w-auto lg:max-w-none";
+const railClass = "-mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 sm:gap-4 lg:grid lg:grid-cols-5 lg:overflow-visible xl:grid-cols-6";
+const railItemClass = "w-[158px] min-w-[148px] max-w-[158px] shrink-0 snap-start sm:w-[158px] lg:w-auto lg:max-w-none";
 
 function BookRow({ id, title, subtitle, href, books, linkMap, boxed = false }: {
   id?: string; title: string; subtitle?: string; href: string; books: Book[];
@@ -330,7 +330,7 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
               ))}
             </div>
             {shownBooks.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
                 {shownBooks.map((book) => <BookCard key={book.slug} book={book} buyLink={linkMap[book.slug] ?? null} />)}
               </div>
             ) : (
