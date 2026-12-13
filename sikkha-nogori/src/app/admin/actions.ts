@@ -229,7 +229,7 @@ export async function saveAffiliateLink(formData: FormData) {
 }
 
 export async function setAffiliateLinkStatus(formData: FormData) {
-  const { supabase } = await requireAdmin("admin");
+  const { supabase } = await requirePermission("manage_products");
   const id = getFormValue(formData, "id");
   const isActiveValue = getFormValue(formData, "isActive");
 
@@ -322,7 +322,7 @@ export async function setAffiliateLinkStatus(formData: FormData) {
 }
 
 export async function softDeleteAffiliateLink(formData: FormData) {
-  const { supabase } = await requireAdmin("admin");
+  const { supabase } = await requirePermission("manage_products");
   const id = getFormValue(formData, "id");
   const reason = getFormValue(formData, "reason");
 
@@ -372,7 +372,7 @@ export async function softDeleteAffiliateLink(formData: FormData) {
 }
 
 export async function restoreAffiliateLink(formData: FormData) {
-  const { supabase } = await requireAdmin("admin");
+  const { supabase } = await requirePermission("manage_products");
   const id = getFormValue(formData, "id");
 
   if (!isUuid(id)) {
