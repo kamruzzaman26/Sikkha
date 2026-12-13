@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { CatalogProductCard } from "@/components/catalog-product-card";
-import { getPublishedProductCategories, getPublishedProducts } from "@/lib/catalog";
+import { DesktopCatalogSidebar } from "@/components/desktop-catalog-sidebar";
+import { getPublishedProductCategories, getPublishedProductFacets, getPublishedProducts } from "@/lib/catalog";
 
 export const metadata: Metadata = {
   title: "শিক্ষা উপকরণ ও অন্যান্য পণ্য | শিক্ষা নগরী",
@@ -16,10 +17,17 @@ type ProductSearchParams = Promise<{
   page?: string | string[];
   sort?: string | string[];
   instock?: string | string[];
+  author?: string | string[];
+  publisher?: string | string[];
 }>;
 
 function firstValue(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
+}
+
+function listValue(value: string | string[] | undefined): string[] {
+  const values = Array.isArray(value) ? value : value ? [value] : [];
+  return [...new Set(values.map((item) => item.trim().slice(0, 160)).filter(Boolean))].slice(0, 50);
 }
 
 function categoryDescription(category: string): string {
@@ -39,11 +47,14 @@ async function ProductResults({ searchParams }: { searchParams: ProductSearchPar
     ? (sortValue as "name-desc" | "newest" | "price-low" | "price-high")
     : "name-asc";
   const inStock = firstValue(params.instock) === "1";
+  const authors = listValue(params.author);
+  const publishers = listValue(params.publisher);
   const pageValue = Number.parseInt(firstValue(params.page), 10);
   const page = Number.isSafeInteger(pageValue) && pageValue > 0 && pageValue <= 100000 ? pageValue : 1;
-  const [productPage, categories] = await Promise.all([
-    getPublishedProducts({ page, query, category: category || undefined, sort, inStock }),
+  const [productPage, categories, facets] = await Promise.all([
+    getPublishedProducts({ page, query, category: category || undefined, sort, inStock, authors, publishers }),
     getPublishedProductCategories(),
+    getPublishedProductFacets(),
   ]);
 
   if (productPage === null) {
@@ -57,23 +68,28 @@ async function ProductResults({ searchParams }: { searchParams: ProductSearchPar
     if (category) search.set("category", category);
     if (sort !== "name-asc") search.set("sort", sort);
     if (inStock) search.set("instock", "1");
+    authors.forEach((value) => search.append("author", value));
+    publishers.forEach((value) => search.append("publisher", value));
     if (nextPage > 1) search.set("page", String(nextPage));
     return search.toString() ? `/products?${search}` : "/products";
   };
 
   return (
     <>
-      <nav aria-label="পণ্য বিভাগ" className="mt-6 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none]">
+      <nav aria-label="পণ্য বিভাগ" className="mt-6 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] lg:hidden">
         <Link href="/products" aria-current={!category ? "page" : undefined} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${!category ? "bg-emerald-800 text-white" : "border border-slate-200 bg-white text-slate-700"}`}>সব পণ্য</Link>
         {(categories ?? []).map((name) => <Link key={name} href={`/products?category=${encodeURIComponent(name)}`} aria-current={category === name ? "page" : undefined} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${category === name ? "bg-emerald-800 text-white" : "border border-slate-200 bg-white text-slate-700"}`}>{name}</Link>)}
       </nav>
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <DesktopCatalogSidebar action="/products" query={query} sort={sort} category={category} categories={(categories ?? []).map((name) => ({ label: name, value: name }))} authors={facets.authors} publishers={facets.publishers} selectedAuthors={authors} selectedPublishers={publishers} inStock={inStock} />
+      <div className="min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-medium text-slate-600">মোট <span className="font-bold text-slate-900">{productPage.total}</span>টি পণ্য{inStock ? " · স্টকে আছে" : ""}</p>
         {(query || category || inStock || sort !== "name-asc") && <Link href={category ? `/products?category=${encodeURIComponent(category)}` : "/products"} className="text-sm font-semibold text-emerald-800 hover:underline">ফিল্টার রিসেট</Link>}
       </div>
       {productPage.products.length > 0 ? (
         <>
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {productPage.products.map((product) => <CatalogProductCard key={product.id} product={product} />)}
           </div>
           {pageCount > 1 && <nav aria-label="পণ্য তালিকার পৃষ্ঠা" className="mt-8 flex items-center justify-center gap-3">
@@ -90,6 +106,8 @@ async function ProductResults({ searchParams }: { searchParams: ProductSearchPar
           <Link href="/products" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-900">সব পণ্য দেখুন</Link>
         </section>
       )}
+      </div>
+      </div>
     </>
   );
 }
