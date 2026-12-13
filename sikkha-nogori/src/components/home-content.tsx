@@ -1,4 +1,5 @@
 import { HomeMerchandising } from "@/components/home-merchandising";
+import { getHomepageListings, type Listing } from "@/lib/merchandising";
 import { CatalogProductCard } from "@/components/catalog-product-card";
 import Image from "next/image";
 import Link from "next/link";
@@ -262,7 +263,7 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
         )}
 
         {/* Admin-managed collections and curated lists (Bestseller, Quick Deal, hand-picked lists…). */}
-        <HomeMerchandising />
+        <HomeMerchandising listings={homepageListings} />
 
         {/* Topic rail: one real cover per category that has books. */}
         {topics.length > 0 && (
@@ -281,7 +282,7 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
 
         {config.show_deals !== false && <BookRow boxed title={config.deals_title || "Quick Deal · সেরা ছাড়"} subtitle="তালিকামূল্যের তুলনায় কম দামের বই" href="/books?sort=discount-high" books={deals} linkMap={linkMap} />}
 
-        <ProductRow products={products} />
+        <ProductRow products={unfeaturedProducts} />
 
         {config.show_new_arrivals !== false && <BookRow id="new-arrivals" title={config.new_arrivals_title || "New Arrivals · নতুন বই"} subtitle="সদ্য যোগ হওয়া বই" href="/books?sort=newest" books={newArrivals} linkMap={linkMap} />}
 
