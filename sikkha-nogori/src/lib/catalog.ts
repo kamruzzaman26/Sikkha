@@ -547,6 +547,7 @@ export async function getPublishedProductFacets(): Promise<{ authors: string[]; 
       .eq("status", "published")
       .eq("is_published", true)
       .is("archived_at", null)
+      .not("commerce_mode", "is", null)
       .limit(5000);
     if (error || !data) return { authors: [], publishers: [] };
     const rank = (values: unknown[]) => {
