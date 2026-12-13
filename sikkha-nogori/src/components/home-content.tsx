@@ -293,7 +293,7 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
             <SectionHeader id="home-topics" title="বিষয় অনুযায়ী বই" href="/books" cta="সব বই" />
             <div className={railClass}>
               {topics.slice(0, 14).map(({ category, books: topicBooks }) => (
-                <Link key={category} href={`/books?category=${encodeURIComponent(category)}`} className="group flex w-[7.5rem] shrink-0 snap-start flex-col items-center rounded-2xl border border-slate-200 bg-white p-3 text-center shadow-sm transition hover:border-emerald-300 hover:shadow-md sm:w-36">
+                <Link key={category} href={`/books?category=${encodeURIComponent(category)}`} className="group flex w-[7.5rem] shrink-0 snap-start flex-col items-center rounded-2xl border border-slate-200 bg-white p-3 text-center shadow-sm transition hover:border-emerald-300 hover:shadow-md sm:w-36 lg:w-auto lg:min-w-0">
                   <span className="flex h-24 items-center justify-center"><Thumb book={topicBooks[0]} /></span>
                   <span className="mt-2 line-clamp-2 min-h-8 text-xs font-bold leading-4 text-slate-800 group-hover:text-emerald-800">{category}</span>
                 </Link>
