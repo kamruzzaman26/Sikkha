@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  --font-hind-siliguri: "Hind Siliguri";
   --background: #f7faf8;
   --foreground: #17211e;
 }

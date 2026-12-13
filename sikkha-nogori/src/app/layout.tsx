@@ -1,16 +1,13 @@
 import { Suspense } from "react";
 import { ClickFeedback } from "@/components/click-feedback";
 import type { Metadata } from "next";
-import { Hind_Siliguri } from "next/font/google";
 import { SiteShell } from "@/components/site-shell";
 import { DEFAULT_DESCRIPTION, getSiteSettings, resolveSiteOrigin } from "@/lib/site-settings";
+import "@fontsource/hind-siliguri/400.css";
+import "@fontsource/hind-siliguri/500.css";
+import "@fontsource/hind-siliguri/600.css";
+import "@fontsource/hind-siliguri/700.css";
 import "./globals.css";
-
-const hindSiliguri = Hind_Siliguri({
-  variable: "--font-hind-siliguri",
-  subsets: ["bengali", "latin"],
-  weight: ["400", "500", "600", "700"],
-});
 
 export async function generateMetadata(): Promise<Metadata> {
   const { general, seo } = await getSiteSettings();
@@ -52,7 +49,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="bn" className={`${hindSiliguri.variable} h-full antialiased`}>
+    <html lang="bn" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
         <SiteShell>{children}</SiteShell>
         <Suspense fallback={null}>
