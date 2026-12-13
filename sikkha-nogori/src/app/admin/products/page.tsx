@@ -613,6 +613,7 @@ async function AdminContent({
 }: Pick<PageProps<"/admin/products">, "searchParams">) {
   await connection();
   const { supabase, role } = await requirePermission("manage_products");
+  const canManageProducts = role === "admin" || role === "editor" || role === "super_admin";
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- table names are fixed by the catalog entity schema.
   const db = supabase as unknown as { from: (table: string) => any };
   const [
@@ -945,7 +946,7 @@ async function AdminContent({
 
         {role === "admin" && <AdminBookImport />}
 
-        {(role === "admin" || role === "editor") && (
+        {canManageProducts && (
         <section
           id="product-catalog"
           className="mt-7 rounded-2xl border border-blue-100 bg-white p-5 shadow-sm sm:p-6"
@@ -956,7 +957,7 @@ async function AdminContent({
             enter a verified selling price.
           </p>
 
-          {(role === "admin" || role === "editor") && (
+          {canManageProducts && (
             <details open={courseEntry} className="group mt-5 rounded-xl border border-slate-200 bg-white open:bg-slate-50/70">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-brand-800 [&::-webkit-details-marker]:hidden">
                 <span className="inline-flex items-center gap-2"><AdminIcon name="add" className="size-4" />{courseEntry ? "Add a course to catalog" : "Add a product to catalog"}</span>
@@ -1110,7 +1111,9 @@ async function AdminContent({
                               : "bg-amber-50 text-amber-800";
                           const channel = product.commerce_mode === "affiliate"
                             ? { label: "Affiliate", className: "bg-violet-50 text-violet-700" }
-                            : { label: "Direct", className: "bg-sky-50 text-sky-700" };
+                            : product.commerce_mode === "direct"
+                              ? { label: "Direct", className: "bg-sky-50 text-sky-700" }
+                              : { label: "Type needed", className: "bg-rose-50 text-rose-700" };
                           const categoryLabel = product.category || (primaryByProduct.get(product.id) ? categoryById.get(primaryByProduct.get(product.id)!)?.name : null) || "Uncategorized";
                           const affiliateLink = links.find((link) => link.product_id === product.id);
                           return (
