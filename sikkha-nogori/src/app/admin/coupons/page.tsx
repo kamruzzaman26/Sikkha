@@ -20,7 +20,7 @@ const messages: Record<string, string> = {
   updated: "Coupon updated.",
   deleted: "Coupon deleted.",
   archived: "This coupon was already used on orders, so it was switched off and hidden instead of deleted (order history stays intact).",
-  invalid: "Please check the fields: code 3–20 letters/digits, discount 1–90%, and an expiry date in the future.",
+  invalid: "Please check the fields: code 3–20 letters/digits, discount 1–100%, and an expiry date in the future.",
   duplicate: "That coupon code already exists. Choose a different code.",
   "usage-limit-too-low": "Total usage limit cannot be lower than the number of times this coupon has already been used.",
 };
@@ -189,7 +189,7 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
           <form action={createCoupon} className="mt-5 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div><label className={label} htmlFor="code">Code</label><input className={`${input} font-mono uppercase tracking-wider`} id="code" name="code" required pattern="[A-Za-z0-9]{3,20}" maxLength={20} placeholder="EID20" /></div>
-              <div><label className={label} htmlFor="percent">Discount (%)</label><input className={input} id="percent" name="percent" type="number" required min={1} max={90} step="0.5" placeholder="10" /></div>
+              <div><label className={label} htmlFor="percent">Discount (%)</label><input className={input} id="percent" name="percent" type="number" required min={1} max={100} step="0.5" placeholder="10" /></div>
             </div>
             <div><label className={label} htmlFor="description">Note shown to customers (optional)</label><input className={input} id="description" name="description" maxLength={140} placeholder="e.g. Eid special offer" /></div>
 
