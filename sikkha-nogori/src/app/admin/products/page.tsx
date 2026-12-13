@@ -1261,7 +1261,7 @@ async function AdminContent({
           </section>
         )}
 
-        <section className="mt-7 rounded-2xl border border-blue-100 bg-white p-5 shadow-sm sm:p-6">
+        <section id="affiliate-links" className="mt-7 rounded-2xl border border-blue-100 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-xl font-bold">Create Affiliate Link</h2>
           {affiliateProducts.length === 0 ? (
             <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 leading-6 text-amber-900">
