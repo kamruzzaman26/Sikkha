@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { AdminSubmitButton } from "@/components/admin-submit-button";
 import { requirePermission } from "@/lib/supabase/admin";
@@ -65,7 +66,7 @@ function Toggle({ id, field, value, on, offLabel, onLabel }: { id: string; field
   );
 }
 
-export default async function CouponsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+async function CouponsContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await connection();
   const { supabase } = await requirePermission("manage_marketing", "/admin/dashboard");
   const params = await searchParams;
@@ -217,5 +218,13 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
         </section>
       </div>
     </main>
+  );
+}
+
+export default function CouponsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return (
+    <Suspense fallback={<main className="mx-auto min-h-screen max-w-[1400px] animate-pulse bg-canvas px-4 py-8"><div className="h-10 w-56 rounded bg-slate-200" /><div className="mt-8 h-96 rounded-2xl bg-white" /></main>}>
+      <CouponsContent searchParams={searchParams} />
+    </Suspense>
   );
 }
