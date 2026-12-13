@@ -29,7 +29,7 @@ export async function CatalogProductCard({
       <Link
         href={`/products/${product.slug}`}
         aria-label={`Product details: ${product.title}`}
-        className="relative flex h-32 items-center justify-center overflow-hidden bg-slate-50 p-1.5 sm:h-48"
+        className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden bg-slate-50 p-2"
       >
         {product.slug.startsWith("demo-") && (
           <span className="absolute left-1.5 top-1.5 z-10 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
@@ -58,7 +58,7 @@ export async function CatalogProductCard({
           <div className="mt-0.5 grid gap-0.5 text-xs text-slate-500">
             {product.author && (
               <Link
-                href={`/products?q=${encodeURIComponent(product.author)}`}
+                href={`/products?author=${encodeURIComponent(product.author)}`}
                 aria-label={`Search products by author ${product.author}`}
                 className="truncate hover:text-emerald-800 hover:underline"
               >
@@ -67,7 +67,7 @@ export async function CatalogProductCard({
             )}
             {product.publisher && (
               <Link
-                href={`/products?q=${encodeURIComponent(product.publisher)}`}
+                href={`/products?publisher=${encodeURIComponent(product.publisher)}`}
                 aria-label={`Search products by publisher ${product.publisher}`}
                 className="truncate hover:text-emerald-800 hover:underline"
               >
@@ -100,7 +100,7 @@ export async function CatalogProductCard({
             <AddToCartButton productId={product.id} variant="card" />
           ) : affiliateLink ? (
             <a href={affiliateLink.url} target="_blank" rel="noopener noreferrer sponsored" className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-sky-50 px-3 py-2 text-center text-sm font-bold text-blue-700 transition hover:bg-blue-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
-              {affiliateLink.partner === "rokomari" ? "রকমারিতে কিনুন" : affiliateLink.partner === "10_minute_school" ? "10 Minute School-এ কিনুন" : "পার্টনারের সাইটে কিনুন"}
+              {affiliateLink.partner === "rokomari" ? "Buy on Rokomari" : affiliateLink.partner === "10_minute_school" ? "10 Minute School-এ কিনুন" : "পার্টনারের সাইটে কিনুন"}
             </a>
           ) : (
             <Link
