@@ -52,3 +52,11 @@ test("migration drops all six legacy products policies and creates two replaceme
   assert.ok(migration.includes('create policy "Staff with manage_products can manage products"'));
   assert.ok(migration.includes("public.has_permission('manage_products')"));
 });
+
+test("caller Super Admin authorization is rechecked only after serialization locks", () => {
+  const advisory = migration.indexOf("pg_catalog.pg_advisory_xact_lock(1947280432, 934156)");
+  const rowLock = migration.indexOf("where sr.staff_role = 'super_admin'\\n  for update;");
+  const authorization = migration.indexOf("where sr.user_id = caller and sr.staff_role = 'super_admin'");
+  assert.ok(advisory >= 0 && rowLock > advisory && authorization > rowLock,
+    "caller authorization must occur after advisory and Super Admin row locks");
+});
