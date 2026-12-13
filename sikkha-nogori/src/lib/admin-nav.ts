@@ -18,7 +18,7 @@ export const adminNav: AdminNavGroup[] = [
     title: "Daily Operations",
     items: [
       { label: "Dashboard", icon: "dashboard", href: "/admin/dashboard" },
-      { label: "Products & Affiliate Links", icon: "products", href: "/admin" },
+      { label: "Products", icon: "products", href: "/admin/products" },
       { label: "Courses", icon: "products", href: "/admin/courses" },
       { label: "Catalog Entities", icon: "products", href: "/admin/catalog-entities" },
       { label: "Categories", icon: "categories", href: "/admin/categories" },

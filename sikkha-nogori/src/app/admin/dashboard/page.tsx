@@ -256,7 +256,7 @@ async function DashboardContent() {
               Manage orders
             </Link>
             <Link
-              href="/admin"
+              href="/admin/products"
               className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800"
             >
               <Icon name="box" className="h-[18px] w-[18px]" />
