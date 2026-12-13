@@ -1,4 +1,5 @@
 import { HomeMerchandising } from "@/components/home-merchandising";
+import { getHomepageListings, type Listing } from "@/lib/merchandising";
 import { CatalogProductCard } from "@/components/catalog-product-card";
 import Image from "next/image";
 import Link from "next/link";
@@ -201,25 +202,31 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
   await connection();
   const { source } = await searchParams;
   const activeSource = source === "inhouse" || source === "partner" ? source : "all";
-  const [books, products, categories, homeSettings] = await Promise.all([
-    loadBooks(), loadProducts(), loadCategoryTiles(), loadHomeConfig(),
+  const [books, products, categories, homeSettings, homepageListings] = await Promise.all([
+    loadBooks(), loadProducts(), loadCategoryTiles(), loadHomeConfig(), getHomepageListings().catch(() => [] as Listing[]),
   ]);
+  const merchandisingProductIds = new Set(homepageListings.flatMap((listing) => listing.products.map((product) => product.id)));
+  const unfeaturedProducts = products.filter((product) => !merchandisingProductIds.has(product.id));
   const { config } = homeSettings;
   const linkMap = await getActiveAffiliateLinkMap(books.filter((book) => book.commerceMode === "affiliate").map((book) => book.slug));
-  const newArrivals = books.slice(0, 12);
-  const shownBooks = books
-    .filter((book) => activeSource === "inhouse" ? book.commerceMode === "direct" : activeSource === "partner" ? book.commerceMode === "affiliate" : true)
-    .slice(0, 12);
   const deals = books
     .map((book) => ({ book, savings: getSavings(book.price, book.listPrice) }))
     .filter((item) => item.savings !== null)
     .sort((a, b) => (b.savings?.percent ?? 0) - (a.savings?.percent ?? 0))
     .slice(0, 12)
     .map((item) => item.book);
+  const dealSlugs = new Set(deals.map((book) => book.slug));
+  const newArrivals = books.filter((book) => !dealSlugs.has(book.slug)).slice(0, 12);
+  const arrivalSlugs = new Set(newArrivals.map((book) => book.slug));
+  // Each merchandising tier consumes its own items before the remaining catalog grid.
+  const shownBooks = books
+    .filter((book) => !dealSlugs.has(book.slug) && !arrivalSlugs.has(book.slug))
+    .filter((book) => activeSource === "inhouse" ? book.commerceMode === "direct" : activeSource === "partner" ? book.commerceMode === "affiliate" : true)
+    .slice(0, 12);
   const popularBookCategories = (await getPublishedBookCategories()) ?? [];
   // Topic rail and collection blocks: categories that actually have books, with real covers.
   const topics = popularBookCategories
-    .map((category) => ({ category, books: books.filter((book) => book.category === category) }))
+    .map((category) => ({ category, books: books.filter((book) => book.category === category && !dealSlugs.has(book.slug) && !arrivalSlugs.has(book.slug)) }))
     .filter((topic) => topic.books.length > 0);
 
   return (
@@ -258,7 +265,7 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
         )}
 
         {/* Admin-managed collections and curated lists (Bestseller, Quick Deal, hand-picked lists…). */}
-        <HomeMerchandising />
+        <HomeMerchandising listings={homepageListings} />
 
         {/* Topic rail: one real cover per category that has books. */}
         {topics.length > 0 && (
@@ -277,7 +284,7 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
 
         {config.show_deals !== false && <BookRow boxed title={config.deals_title || "Quick Deal · সেরা ছাড়"} subtitle="তালিকামূল্যের তুলনায় কম দামের বই" href="/books?sort=discount-high" books={deals} linkMap={linkMap} />}
 
-        <ProductRow products={products} />
+        <ProductRow products={unfeaturedProducts} />
 
         {config.show_new_arrivals !== false && <BookRow id="new-arrivals" title={config.new_arrivals_title || "New Arrivals · নতুন বই"} subtitle="সদ্য যোগ হওয়া বই" href="/books?sort=newest" books={newArrivals} linkMap={linkMap} />}
 
