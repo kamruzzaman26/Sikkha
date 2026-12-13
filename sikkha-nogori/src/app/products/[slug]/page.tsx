@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { ProductCover } from "@/components/product-cover";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -67,24 +67,7 @@ async function ProductDetails({ params }: ProductPageProps) {
   return (
     <article className="mt-7 grid gap-8 rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm sm:gap-10 sm:p-8 md:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.2fr)] md:p-10">
       <div className="flex min-h-72 items-center justify-center rounded-2xl bg-emerald-50 p-8 sm:min-h-96">
-        {product.image_url ? (
-          <Image
-            src={product.image_url}
-            alt={`${product.title} পণ্যের ছবি`}
-            width={360}
-            height={440}
-            unoptimized
-            className="max-h-[28rem] w-auto max-w-full object-contain"
-          />
-        ) : (
-          <p
-            role="img"
-            aria-label={`${product.title} পণ্যের ছবি নেই`}
-            className="flex aspect-[3/4] w-40 items-center justify-center rounded-xl bg-white px-4 text-center text-slate-500 sm:w-56"
-          >
-            পণ্যের ছবি যোগ করা হয়নি
-          </p>
-        )}
+        <ProductCover src={product.image_url} title={product.title} alt={`${product.title} পণ্যের ছবি`} className="max-h-[28rem] w-auto max-w-full object-contain" />
       </div>
 
       <div className="flex flex-col justify-center">
