@@ -45,7 +45,7 @@ export function AddToCartButton({ productId, variant = "default" }: { productId:
           type="button"
           onClick={handleAdd}
           aria-live="polite"
-          className="inline-flex min-h-11 w-full items-center justify-center whitespace-nowrap rounded-full bg-emerald-700 px-2.5 py-2 text-sm font-bold text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+          className="inline-flex h-8 w-full items-center justify-center whitespace-nowrap rounded-md bg-emerald-700 px-2 text-xs font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
         >
           {status === "added" ? "✓ Added to Cart" : status === "error" ? "Try again" : "Add to Cart"}
         </button>
