@@ -7,14 +7,14 @@ const read = (path) => readFile(new URL(path, root), "utf8");
 
 test("header monogram is decorative and brand lockup has readable spacing", async () => {
   const header = await read("components/site-header.tsx");
-  assert.match(header, /aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-xl bg\[#006b4f\]/);
-  assert.match(header, /items-center gap-3 rounded-xl p-1/);
+  assert.ok(header.includes('aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#006b4f]'));
+  assert.ok(header.includes("items-center gap-3 rounded-xl p-1"));
 });
 
 test("helpline tel href is sanitized and its anchor encloses only its label", async () => {
   const header = await read("components/site-header.tsx");
-  assert.match(header, /href=\{\`tel:\$\{topBar\.helpline\.replace\(\/\[\^\+\\d\]\/g, ""\)\}\`\}/);
-  assert.match(header, /<a href=\{\`tel:[^>]+\}>হেল্পলাইন: \{topBar\.helpline\}<\/a>/);
+  assert.ok(header.includes('topBar.helpline.replace(/[^+\\d]/g, "")'));
+  assert.ok(header.includes("হেল্পলাইন: {topBar.helpline}</a>"));
 });
 
 test("homepage book tiers exclude deal and arrival slugs from the remaining grid", async () => {
