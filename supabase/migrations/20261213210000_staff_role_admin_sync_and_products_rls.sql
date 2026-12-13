@@ -22,6 +22,13 @@ begin
     raise exception 'invalid role' using errcode = '22023';
   end if;
 
+  perform pg_catalog.pg_advisory_xact_lock(1947280432, 934156);
+
+  perform sr.user_id
+  from public.staff_roles sr
+  where sr.staff_role = 'super_admin'
+  for update;
+
   if not exists (
     select 1 from public.staff_roles sr
     where sr.user_id = caller and sr.staff_role = 'super_admin'
@@ -29,13 +36,6 @@ begin
     raise exception 'only a super admin can change roles'
       using errcode = '42501';
   end if;
-
-  perform pg_catalog.pg_advisory_xact_lock(1947280432, 934156);
-
-  perform sr.user_id
-  from public.staff_roles sr
-  where sr.staff_role = 'super_admin'
-  for update;
 
   select sr.staff_role into v_old_role
   from public.staff_roles sr
