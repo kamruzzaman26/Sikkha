@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import Image from "next/image";
+import { ProductCover } from "@/components/product-cover";
 import BookCover from "@/components/book-cover";
 import BookTabs, { type BookSpecRow } from "@/components/book-tabs";
 import { WishlistButton } from "@/components/wishlist-button";
@@ -170,13 +170,11 @@ async function BookDetails({
           <div className="grid grid-cols-[38%_minmax(0,1fr)] gap-3 sm:grid-cols-[minmax(14rem,0.55fr)_minmax(0,1fr)] sm:gap-8">
             <section aria-label="Book cover" className="min-w-0">
               <div className="flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-lg bg-slate-50 p-1.5 ring-1 ring-slate-100">
-                {book.imageUrl ? (
-                  <Image src={book.imageUrl} alt={`${book.title} book cover`} width={360} height={500} unoptimized className="h-full w-full object-contain" />
-                ) : book.productId ? (
-                  <p role="img" aria-label={`${book.title} has no cover image`} className="px-2 text-center text-xs text-slate-500">No cover image</p>
+                {book.imageUrl || book.productId ? (
+                  <ProductCover src={book.imageUrl} title={book.title} alt={`${book.title} book cover`} className="h-full w-full object-contain" />
                 ) : (
                   <BookCover book={book} className="w-full" />
-                )}
+                )}}
               </div>
             </section>
 
