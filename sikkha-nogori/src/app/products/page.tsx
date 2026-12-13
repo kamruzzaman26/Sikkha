@@ -85,7 +85,7 @@ async function ProductResults({ searchParams }: { searchParams: ProductSearchPar
       <div className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-medium text-slate-600">মোট <span className="font-bold text-slate-900">{productPage.total}</span>টি পণ্য{inStock ? " · স্টকে আছে" : ""}</p>
-        {(query || category || inStock || sort !== "name-asc") && <Link href={category ? `/products?category=${encodeURIComponent(category)}` : "/products"} className="text-sm font-semibold text-emerald-800 hover:underline">ফিল্টার রিসেট</Link>}
+        {(query || category || inStock || authors.length > 0 || publishers.length > 0 || sort !== "name-asc") && <Link href="/products" className="text-sm font-semibold text-emerald-800 hover:underline">ফিল্টার রিসেট</Link>}
       </div>
       {productPage.products.length > 0 ? (
         <>
