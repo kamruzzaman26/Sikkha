@@ -535,6 +535,36 @@ async function getProductCategoryProductIds(
   ])];
 }
 
+/** Distinct published product authors and publishers from existing product columns. */
+export async function getPublishedProductFacets(): Promise<{ authors: string[]; publishers: string[] }> {
+  try {
+    const supabase = createSupabasePublicServerClient();
+    const { data, error } = await supabase
+      .from("products")
+      .select("author, publisher")
+      .neq("product_type", "book")
+      .neq("product_type", "course")
+      .eq("status", "published")
+      .eq("is_published", true)
+      .is("archived_at", null)
+      .not("commerce_mode", "is", null)
+      .limit(5000);
+    if (error || !data) return { authors: [], publishers: [] };
+    const rank = (values: unknown[]) => {
+      const counts = new Map<string, number>();
+      for (const value of values) {
+        if (typeof value !== "string") continue;
+        const name = value.trim();
+        if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
+      }
+      return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "bn")).map(([name]) => name);
+    };
+    return { authors: rank(data.map((row) => row.author)), publishers: rank(data.map((row) => row.publisher)) };
+  } catch {
+    return { authors: [], publishers: [] };
+  }
+}
+
 export async function getPublishedProducts({
   page,
   query,
@@ -542,6 +572,8 @@ export async function getPublishedProducts({
   productType,
   sort,
   inStock = false,
+  authors = [],
+  publishers = [],
 }: {
   page: number;
   query: string;
@@ -549,6 +581,8 @@ export async function getPublishedProducts({
   productType?: string;
   sort: "name-asc" | "name-desc" | "newest" | "price-low" | "price-high";
   inStock?: boolean;
+  authors?: string[];
+  publishers?: string[];
 }): Promise<PublishedBookPage | null> {
   const supabase = createSupabasePublicServerClient();
   const searchTerm = normalizeCatalogQuery(query);
@@ -583,6 +617,8 @@ export async function getPublishedProducts({
       ? request.eq("category", category)
       : request.in("id", categoryProductIds.length > 0 ? categoryProductIds : [emptyUuid]);
   }
+  if (authors.length > 0) request = request.in("author", authors.slice(0, 50));
+  if (publishers.length > 0) request = request.in("publisher", publishers.slice(0, 50));
   if (inStock) {
     const { data: stockRows } = await supabase
       .from("public_product_stock")

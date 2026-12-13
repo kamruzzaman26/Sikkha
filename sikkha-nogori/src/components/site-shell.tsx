@@ -103,7 +103,7 @@ async function getCategoryMenu() {
 async function getTopBar() {
   const { general } = await getSiteSettings();
   return {
-    helpline: general.helpline,
+    helpline: general.helpline || "01318224143",
     note: general.topNote,
     brandName: general.siteName,
     tagline: general.tagline,

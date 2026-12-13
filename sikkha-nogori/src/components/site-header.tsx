@@ -286,17 +286,13 @@ export function SiteHeader({
         <div className="hidden min-w-0 bg-emerald-800 text-[11px] text-white sm:block">
           <div className="mx-auto flex max-w-7xl min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-6 py-1 lg:px-8">
             <span className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 font-medium text-emerald-50">
-              {topBar.note && <span>{topBar.note}</span>}
               {topBar.helpline && (
                 <a href={`tel:${topBar.helpline.replace(/[^+\d]/g, "")}`} className="hover:underline">হেল্পলাইন: {topBar.helpline}</a>
               )}
+              {topBar.note && <span>{topBar.note}</span>}
               {!topBar.note && !topBar.helpline && <span>বই ও শেখার উপকরণের ক্যাটালগ</span>}
             </span>
-            <nav aria-label="Top links" className="flex items-center gap-3">
-              <Link href="/about" className="hover:underline">আমাদের সম্পর্কে</Link>
-              <span aria-hidden="true" className="text-emerald-300">|</span>
-              <Link href="/contact" className="hover:underline">যোগাযোগ</Link>
-            </nav>
+            <nav aria-label="Top utility links" className="flex items-center gap-4 font-medium"><Link href="/account/orders" className="hover:underline">অর্ডার ট্র্যাক করুন</Link><Link href="/courses" className="hover:underline">অনলাইন কোর্স</Link><Link href="/products?category=সুপার%20স্টোর" className="hover:underline">সুপার স্টোর</Link></nav>
           </div>
         </div>
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-2 px-3 py-2 sm:px-6 lg:flex-nowrap lg:gap-5 lg:px-8">
@@ -329,11 +325,7 @@ export function SiteHeader({
                 <span className="block truncate text-base font-extrabold leading-tight text-[#064b3b] sm:text-lg">
                   {topBar.brandName || "শিক্ষা নগরী"}
                 </span>
-                {(topBar.tagline || !topBar.brandName) && (
-                  <span className="hidden max-w-[16rem] truncate text-[11px] font-medium text-slate-500 min-[390px]:block">
-                    {topBar.tagline || "Sikkha Nogori"}
-                  </span>
-                )}
+                <span className="hidden max-w-[16rem] truncate text-[11px] font-medium text-slate-500 min-[390px]:block">{topBar.tagline || "Sikkha Nogori"}</span>
               </span>
             </Link>
           </div>
@@ -357,9 +349,9 @@ export function SiteHeader({
                 aria-expanded={accountOpen}
                 aria-controls="account-menu"
                 onClick={() => setAccountOpen((open) => !open)}
-                className={iconButtonClass}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
               >
-                <Icon name="user" />
+                <Icon name="user" /><span className="hidden md:inline">{identity ? "Account" : "Sign In"}</span>
               </button>
               {accountOpen && (
                 <div
@@ -411,6 +403,18 @@ export function SiteHeader({
             </div>
           </div>
         </div>
+        <nav aria-label="Category navigation" className="hidden border-t border-slate-100 bg-white lg:block">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-5 overflow-x-auto px-6 py-3 text-sm font-semibold text-slate-700 lg:px-8">
+            <Link href="/products" className="shrink-0 hover:text-emerald-800">সকল ক্যাটাগরি</Link>
+            <Link href="/books" className="shrink-0 hover:text-emerald-800">বই</Link>
+            <Link href="/books?category=ই-বুক" className="shrink-0 hover:text-emerald-800">ই-বুক</Link>
+            <Link href="/products?category=সুপার%20স্টোর" className="shrink-0 hover:text-emerald-800">সুপার স্টোর</Link>
+            <Link href="/products?category=ইলেকট্রনিক্স" className="shrink-0 hover:text-emerald-800">ইলেকট্রনিক্স</Link>
+            <Link href="/courses" className="shrink-0 hover:text-emerald-800">অনলাইন কোর্স</Link>
+            <Link href="/#authors" className="shrink-0 hover:text-emerald-800">লেখক</Link>
+            <Link href="/#publishers" className="shrink-0 hover:text-emerald-800">প্রকাশনী</Link>
+          </div>
+        </nav>
       </header>
 
       {drawerOpen && (

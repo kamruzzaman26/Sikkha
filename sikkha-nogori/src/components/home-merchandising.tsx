@@ -24,9 +24,9 @@ function Rows({ listings }: { listings: Listing[] }) {
             </div>
             <Link href={`${listing.kind === "collection" ? "/collections" : "/lists"}/${listing.slug}`} className="shrink-0 text-sm font-bold text-emerald-800 hover:underline">সব দেখুন ›</Link>
           </div>
-          <ul className="-mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5">
+          <ul className="-mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:grid lg:grid-cols-4 lg:overflow-visible xl:grid-cols-5">
             {listing.products.slice(0, 10).map((product) => (
-              <li key={product.id} className="w-40 shrink-0 snap-start sm:w-auto"><CatalogProductCard product={product} /></li>
+              <li key={product.id} className="w-40 shrink-0 snap-start lg:w-auto"><CatalogProductCard product={product} /></li>
             ))}
           </ul>
         </section>
