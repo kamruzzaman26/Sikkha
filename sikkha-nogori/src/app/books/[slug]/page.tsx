@@ -174,7 +174,7 @@ async function BookDetails({
                   <ProductCover src={book.imageUrl} title={book.title} alt={`${book.title} book cover`} className="h-full w-full object-contain" />
                 ) : (
                   <BookCover book={book} className="w-full" />
-                )}}
+                )}
               </div>
             </section>
 
