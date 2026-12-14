@@ -175,6 +175,20 @@ async function BookResults({
 
   return (
     <div className="mx-auto max-w-7xl">
+        {!query && !category && filterCount === 0 && (
+          <aside className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+            <div>
+              <h2 className="font-bold text-emerald-950">উন্মুক্ত বইয়ের নমুনা</h2>
+              <p className="mt-0.5 text-sm text-emerald-900">রবীন্দ্রনাথ ঠাকুরের “সহজ পাঠ” থেকে একটি অংশ পড়ুন।</p>
+            </div>
+            <Link
+              href="/books/sahaj-path-prothom-bhag"
+              className="inline-flex min-h-11 items-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+            >
+              নমুনাটি পড়ুন
+            </Link>
+          </aside>
+        )}
         {bookPage === null && (
           <p
             role="status"

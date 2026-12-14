@@ -5,9 +5,17 @@ import { useEffect, useRef, useState } from "react";
 export function BookPreviewDialog({
   title,
   description,
+  preview,
 }: {
   title: string;
   description: string;
+  preview?: {
+    text: string;
+    sourceName: string;
+    sourceUrl: string;
+    licenseNote: string;
+    licenseUrl: string;
+  };
 }) {
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -63,7 +71,33 @@ export function BookPreviewDialog({
               </button>
             </header>
             <div className="mt-5 max-h-[60dvh] overflow-y-auto rounded-xl bg-slate-50 p-4 sm:p-5">
-              {description.trim() ? (
+              {preview ? (
+                <>
+                  <p className="whitespace-pre-line text-sm leading-8 text-slate-800 sm:text-base">
+                    {preview.text}
+                  </p>
+                  <p className="mt-4 border-t border-slate-200 pt-3 text-xs leading-5 text-slate-500">
+                    {preview.licenseNote}{" "}
+                    <a
+                      href={preview.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-emerald-800 underline"
+                    >
+                      উৎস: {preview.sourceName}
+                    </a>
+                    {" · "}
+                    <a
+                      href={preview.licenseUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-emerald-800 underline"
+                    >
+                      লাইসেন্স
+                    </a>
+                  </p>
+                </>
+              ) : description.trim() ? (
                 <>
                   <p className="whitespace-pre-line text-sm leading-7 text-slate-700 sm:text-base">
                     {description}

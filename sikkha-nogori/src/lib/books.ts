@@ -24,6 +24,13 @@ export type Book = {
   inStock?: boolean | null;
   rating?: number | null;
   ratingCount?: number | null;
+  preview?: {
+    text: string;
+    sourceName: string;
+    sourceUrl: string;
+    licenseNote: string;
+    licenseUrl: string;
+  };
 };
 
 export const bookCategories = [
@@ -66,6 +73,27 @@ export const bookCategories = [
 ] as const;
 
 export const books: Book[] = [
+  {
+    slug: "sahaj-path-prothom-bhag",
+    title: "সহজ পাঠ (প্রথম ভাগ)",
+    author: "রবীন্দ্রনাথ ঠাকুর",
+    publisher: "বিশ্বভারতী",
+    category: "একাডেমিক",
+    categorySlug: "academic",
+    price: null,
+    discountedPrice: null,
+    description: "রবীন্দ্রনাথ ঠাকুরের বাংলা শিক্ষার বই থেকে একটি উন্মুক্ত নমুনা অংশ।",
+    cover: "সহজ\nপাঠ",
+    coverAccent: "bg-emerald-800",
+    collections: ["new"],
+    preview: {
+      text: "আমাদের ছোট নদী চলে বাঁকে বাঁকে,\nবৈশাখ মাসে তার হাঁটুজল থাকে।\nপার হয়ে যায় গরু, পার হয় গাড়ি,\nদুই ধার উঁচু তার, ঢালু তার পাড়ি।",
+      sourceName: "বাংলা উইকিসংকলন",
+      sourceUrl: "https://bn.wikisource.org/wiki/সহজ_পাঠ_(প্রথম_ভাগ)",
+      licenseNote: "মূল রচনা পাবলিক ডোমেইন; উইকিসংকলনের পাঠ CC BY-SA 4.0 লাইসেন্সে।",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    },
+  },
   {
     slug: "sohoj-quran-shikkha",
     title: "সহজ কুরআন শিক্ষা",

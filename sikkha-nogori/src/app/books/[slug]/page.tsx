@@ -181,7 +181,11 @@ async function BookDetails({
 
             <section className="min-w-0">
               <h1 className="text-lg font-extrabold leading-snug text-slate-950 sm:text-3xl">{book.title}</h1>
-              <BookPreviewDialog title={book.title} description={book.description ?? ""} />
+              <BookPreviewDialog
+                title={book.title}
+                description={book.description ?? ""}
+                preview={book.preview}
+              />
               {book.edition && <p className="mt-1 text-sm text-slate-500">{book.edition}</p>}
               <div className="mt-2 space-y-1 text-sm text-slate-600">
                 {book.author && <p>Author: <Link href={`/books?q=${encodeURIComponent(book.author)}`} className="font-semibold text-blue-700 hover:underline">{book.author}</Link></p>}
