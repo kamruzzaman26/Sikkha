@@ -234,7 +234,7 @@ async function BookResults({
 
           {matchingBooks.length > 0 ? (
             <>
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
+              <div className="grid grid-cols-2 gap-2 sm:gap-3 min-[380px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                 {matchingBooks.map((book) => (
                   <BookCard key={book.slug} book={book} buyLink={affiliateLinkMap[book.slug] ?? null} />
                 ))}

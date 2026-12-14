@@ -136,7 +136,7 @@ function SectionHeader({ id, title, subtitle, href, cta = "সব দেখু�
 }
 
 const railClass = "-mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 sm:gap-4 lg:grid lg:grid-cols-5 lg:overflow-visible xl:grid-cols-6";
-const railItemClass = "w-[158px] min-w-[148px] max-w-[158px] shrink-0 snap-start sm:w-[158px] lg:w-auto lg:max-w-none";
+const railItemClass = "w-[136px] min-w-[128px] max-w-[136px] shrink-0 snap-start sm:w-[136px] lg:w-auto lg:max-w-none";
 
 function BookRow({ id, title, subtitle, href, books, linkMap, boxed = false }: {
   id?: string; title: string; subtitle?: string; href: string; books: Book[];
@@ -330,7 +330,7 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
               ))}
             </div>
             {shownBooks.length > 0 ? (
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
+              <div className="grid grid-cols-2 gap-2 sm:gap-3 min-[380px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                 {shownBooks.map((book) => <BookCard key={book.slug} book={book} buyLink={linkMap[book.slug] ?? null} />)}
               </div>
             ) : (

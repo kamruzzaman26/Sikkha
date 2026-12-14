@@ -89,7 +89,7 @@ async function ProductResults({ searchParams }: { searchParams: ProductSearchPar
       </div>
       {productPage.products.length > 0 ? (
         <>
-          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 min-[380px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {productPage.products.map((product) => <CatalogProductCard key={product.id} product={product} />)}
           </div>
           {pageCount > 1 && <nav aria-label="পণ্য তালিকার পৃষ্ঠা" className="mt-8 flex items-center justify-center gap-3">
