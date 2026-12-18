@@ -1,270 +1,127 @@
 "use client";
 
-import { useRef, useState } from "react";
-import {
-  confirmBookImport,
-  previewBookImport,
-} from "@/app/admin/import-actions";
-import {
-  MAX_BOOK_IMPORT_BYTES,
-} from "@/lib/book-import-limits.mjs";
-import type {
-  BookImportActionResult,
-  BookImportRowResult,
-} from "@/lib/book-import-types";
+import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { confirmBookImport, previewBookImport } from "@/app/admin/import-actions";
+import { MAX_BOOK_IMPORT_BYTES } from "@/lib/book-import-limits.mjs";
+import type { BookImportActionResult, BookImportRowResult } from "@/lib/book-import-types";
 import { xlsxToCsv } from "@/lib/xlsx-to-csv.mjs";
+import type { AdminProductsLanguage } from "@/lib/admin-products-copy";
+import { adminProductsText } from "@/lib/admin-products-copy";
 
-function statusLabel(status: BookImportRowResult["status"]): string {
-  switch (status) {
-    case "ready":
-      return "Ready to import";
-    case "invalid":
-      return "Needs correction";
-    case "duplicate":
-      return "Duplicate";
-    case "imported":
-      return "Saved as draft";
-    case "failed":
-      return "Failed";
-  }
+function statusLabel(status: BookImportRowResult["status"], language: AdminProductsLanguage): string {
+  const bn = language === "bn";
+  const labels = { ready: bn ? "ইমপোর্টের জন্য প্রস্তুত" : "Ready to import", invalid: adminProductsText("Needs correction", language), duplicate: bn ? "ডুপ্লিকেট" : "Duplicate", imported: bn ? "ড্রাফট হিসেবে সংরক্ষিত" : "Saved as draft", failed: bn ? "ব্যর্থ" : "Failed" };
+  return labels[status];
 }
 
-function ImportRows({ rows }: { rows: BookImportRowResult[] }) {
-  return (
-    <div className="mt-5 overflow-x-auto rounded-xl border border-slate-200">
-      <table className="w-full min-w-[78rem] border-collapse text-left text-sm">
-        <thead className="bg-slate-50 text-slate-700">
-          <tr>
-            <th scope="col" className="px-3 py-3">File row</th>
-            <th scope="col" className="px-3 py-3">Product</th>
-            <th scope="col" className="px-3 py-3">Type / Sales</th>
-            <th scope="col" className="px-3 py-3">Authors / Publisher</th>
-            <th scope="col" className="px-3 py-3">Categories</th>
-            <th scope="col" className="px-3 py-3">Affiliate / Image</th>
-            <th scope="col" className="px-3 py-3">Bestseller / Status</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {rows.map((row) => (
-            <tr key={row.rowNumber} className="align-top">
-              <td className="whitespace-nowrap px-3 py-3 font-semibold">
-                {row.rowNumber}
-              </td>
-              <td className="max-w-64 whitespace-pre-wrap break-words px-3 py-3">
-                {row.bookName || "—"}
-              </td>
-              <td className="px-3 py-3">
-                <p>{row.productType || "—"}</p>
-                <p className="text-xs text-slate-500">{row.salesType || "—"}</p>
-              </td>
-              <td className="max-w-56 px-3 py-3 text-xs">
-                <p>{row.authors?.join(" · ") || "—"}</p>
-                <p className="mt-1 text-slate-500">{row.publishers?.join(" · ") || "—"}</p>
-                <p className="mt-1 text-slate-500">{row.brands?.join(" · ") || row.instructors?.join(" · ") || "—"}</p>
-              </td>
-              <td className="max-w-64 px-3 py-3 text-xs">
-                {row.categories?.join(" | ") || "—"}
-              </td>
-              <td className="max-w-64 break-all px-3 py-3 text-xs">
-                <p>{row.affiliateUrl || "—"}</p>
-                <p className="mt-1 text-slate-500">{row.imageUrl || "—"}</p>
-              </td>
-              <td className="max-w-80 px-3 py-3">
-                <p className="font-bold">{row.bestseller ? "Bestseller list" : "—"}</p>
-                <p className="mt-1 font-semibold">{statusLabel(row.status)}</p>
-                {row.reasons.length > 0 && (
-                  <ul className="mt-1 list-inside list-disc text-rose-700">
-                    {row.reasons.map((reason, index) => (
-                      <li key={`${row.rowNumber}-${index}`}>{reason}</li>
-                    ))}
-                  </ul>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+function ImportRows({ rows, bn, language }: { rows: BookImportRowResult[]; bn: boolean; language: AdminProductsLanguage }) {
+  return <div className="mt-5 overflow-x-auto rounded-xl border border-slate-200"><table className="w-full min-w-[78rem] border-collapse text-left text-sm"><thead className="bg-slate-50 text-slate-700"><tr>{[bn ? "ফাইলের সারি" : "File row", bn ? "প্রোডাক্ট" : "Product", bn ? "ধরন / বিক্রয়" : "Type / Sales", bn ? "লেখক / প্রকাশক" : "Authors / Publisher", bn ? "ক্যাটাগরি" : "Categories", bn ? "অ্যাফিলিয়েট / ছবি" : "Affiliate / Image", bn ? "বেস্টসেলার / অবস্থা" : "Bestseller / Status"].map((label) => <th key={label} scope="col" className="px-3 py-3">{label}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{rows.map((row) => <tr key={row.rowNumber} className="align-top"><td className="whitespace-nowrap px-3 py-3 font-semibold">{row.rowNumber}</td><td className="max-w-64 whitespace-pre-wrap break-words px-3 py-3">{row.bookName || "—"}</td><td className="px-3 py-3"><p>{row.productType || "—"}</p><p className="text-xs text-slate-500">{row.salesType || "—"}</p></td><td className="max-w-56 px-3 py-3 text-xs"><p>{row.authors?.join(" · ") || "—"}</p><p className="mt-1 text-slate-500">{row.publishers?.join(" · ") || "—"}</p><p className="mt-1 text-slate-500">{row.brands?.join(" · ") || row.instructors?.join(" · ") || "—"}</p></td><td className="max-w-64 px-3 py-3 text-xs">{row.categories?.join(" | ") || "—"}</td><td className="max-w-64 break-all px-3 py-3 text-xs"><p>{row.affiliateUrl || "—"}</p><p className="mt-1 text-slate-500">{row.imageUrl || "—"}</p></td><td className="max-w-80 px-3 py-3"><p className="font-bold">{row.bestseller ? (bn ? "বেস্টসেলার তালিকা" : "Bestseller list") : "—"}</p><p className="mt-1 font-semibold">{statusLabel(row.status, language)}</p>{row.reasons.length > 0 && <ul className="mt-1 list-inside list-disc text-rose-700">{row.reasons.map((reason, index) => <li key={`${row.rowNumber}-${index}`}>{reason}</li>)}</ul>}</td></tr>)}</tbody></table></div>;
 }
 
-function Summary({ rows }: { rows: BookImportRowResult[] }) {
-  const counts = {
-    imported: rows.filter((row) => row.status === "imported").length,
-    failed: rows.filter((row) => row.status === "failed").length,
-    duplicate: rows.filter((row) => row.status === "duplicate").length,
-    invalid: rows.filter((row) => row.status === "invalid").length,
-    ready: rows.filter((row) => row.status === "ready").length,
-  };
-
-  return (
-    <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-700">
-      {counts.imported > 0 && `Imported: ${counts.imported} · `}
-      {`Failed: ${counts.failed} · Duplicates: ${counts.duplicate} · `}
-      {counts.invalid > 0 && `Needs correction: ${counts.invalid} · `}
-      {counts.ready > 0 && `Ready: ${counts.ready}`}
-    </p>
-  );
+function Summary({ rows, bn }: { rows: BookImportRowResult[]; bn: boolean }) {
+  const counts = { imported: rows.filter((row) => row.status === "imported").length, failed: rows.filter((row) => row.status === "failed").length, duplicate: rows.filter((row) => row.status === "duplicate").length, invalid: rows.filter((row) => row.status === "invalid").length, ready: rows.filter((row) => row.status === "ready").length };
+  const items = [
+    ...(counts.imported > 0 ? [`${bn ? "ইমপোর্ট হয়েছে" : "Imported"}: ${counts.imported}`] : []),
+    `${bn ? "ব্যর্থ" : "Failed"}: ${counts.failed}`,
+    `${bn ? "ডুপ্লিকেট" : "Duplicates"}: ${counts.duplicate}`,
+    ...(counts.invalid > 0 ? [`${bn ? "সংশোধন প্রয়োজন" : "Needs correction"}: ${counts.invalid}`] : []),
+    ...(counts.ready > 0 ? [`${bn ? "প্রস্তুত" : "Ready"}: ${counts.ready}`] : []),
+  ];
+  return <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-700">{items.join(" · ")}</p>;
 }
 
-export function AdminBookImport() {
+export function AdminBookImport({ language = "bn" }: { language?: AdminProductsLanguage }) {
+  const bn = language === "bn";
+  const t = (key: string) => adminProductsText(key, language);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [csvText, setCsvText] = useState("");
-  const [fileName, setFileName] = useState("");
   const [rows, setRows] = useState<BookImportRowResult[]>([]);
   const [report, setReport] = useState<BookImportActionResult | null>(null);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [loadingFile, setLoadingFile] = useState(false);
+  const [validating, setValidating] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const busy = loadingFile || validating || importing;
+
+  async function prepareFile(file?: File) {
+    if (busy || !file) return;
+    setCsvText(""); setRows([]); setReport(null); setError(""); setSelectedFile(null);
+    if (file.size === 0) { setError(bn ? "ফাইলটি খালি। একটি CSV বা XLSX ফাইল নির্বাচন করুন।" : "The file is empty. Choose a CSV or XLSX file."); return; }
+    if (file.size > MAX_BOOK_IMPORT_BYTES) { setError(bn ? "ফাইলের আকার 512 KB-এর বেশি হতে পারবে না।" : "The file must not exceed 512 KB."); return; }
+    if (!file.name.includes(".")) { setError(bn ? "ফাইলের নামের শেষে .csv অথবা .xlsx থাকতে হবে।" : "The filename must end in .csv or .xlsx."); return; }
+    const extension = file.name.split(".").pop()?.toLowerCase();
+    if (extension !== "csv" && extension !== "xlsx") { setError(bn ? "শুধু .csv অথবা .xlsx ফাইল গ্রহণযোগ্য।" : "Only .csv or .xlsx files are accepted."); return; }
+    setLoadingFile(true);
+    try {
+      const text = extension === "csv" ? await file.text() : await xlsxToCsv(await file.arrayBuffer());
+      if (!text.trim()) throw new Error("empty");
+      setSelectedFile(file); setCsvText(text);
+    } catch {
+      setError(bn ? "ফাইলটি পড়া যায়নি। CSV/XLSX ফাইল যাচাই করে আবার চেষ্টা করুন।" : "Could not read the file. Check the CSV/XLSX file and try again.");
+    } finally { setLoadingFile(false); }
+  }
+
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    await prepareFile(file);
+  }
+  async function handleDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault(); setDragging(false);
+    const file = event.dataTransfer.files[0]; if (!file) return;
+    await prepareFile(file);
+  }
+  function handleDragOver(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault(); if (busy) return; setDragging(true);
+  }
 
   async function handlePreview() {
-    const file = fileInputRef.current?.files?.[0];
-    if (!file) {
-      setError("একটি CSV অথবা XLSX ফাইল নির্বাচন করুন।");
-      return;
-    }
-    if (file.size === 0 || file.size > MAX_BOOK_IMPORT_BYTES) {
-      setError("ফাইলটি খালি হতে পারবে না এবং সর্বোচ্চ 512 KiB হতে পারবে।");
-      return;
-    }
-
-    setBusy(true);
-    setError("");
-    setReport(null);
+    if (busy || !csvText) return;
+    setValidating(true); setError(""); setReport(null); setRows([]);
     try {
-      const extension = file.name.split(".").pop()?.toLowerCase();
-      let contents: string;
-      if (extension === "csv") {
-        contents = await file.text();
-      } else if (extension === "xlsx") {
-        contents = await xlsxToCsv(await file.arrayBuffer());
-      } else {
-        throw new Error("শুধু .csv অথবা .xlsx ফাইল আপলোড করা যাবে।");
-      }
-      const result = await previewBookImport(contents);
-      setCsvText(contents);
-      setFileName(file.name);
-      setRows(result.rows);
-      if (result.error) {
-        setError(result.error);
-      }
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "ফাইলটি পড়া যায়নি। CSV/XLSX ফাইল যাচাই করে আবার চেষ্টা করুন।");
-    } finally {
-      setBusy(false);
-    }
+      const result = await previewBookImport(csvText); setRows(result.rows);
+      if (result.error) setError(bn ? "প্রিভিউ যাচাই সম্পন্ন হয়নি। ফাইলের তথ্য সংশোধন করে আবার চেষ্টা করুন।" : "Preview validation could not be completed. Correct the file and try again.");
+    } catch { setError(bn ? "ফাইল যাচাই করা যায়নি। আবার চেষ্টা করুন।" : "File validation failed. Please try again."); }
+    finally { setValidating(false); }
   }
-
   async function handleConfirm() {
-    if (!csvText || !rows.some((row) => row.status === "ready")) {
-      setError("There are no validated new rows ready to import.");
-      return;
-    }
-
+    if (busy || !csvText || !rows.some((row) => row.status === "ready")) { setError(bn ? "ইমপোর্টের জন্য যাচাইকৃত নতুন সারি নেই।" : "There are no validated new rows ready to import."); return; }
     const readyCount = rows.filter((row) => row.status === "ready").length;
-    if (
-      !window.confirm(
-        `Save ${readyCount} validated new products to the database as unpublished drafts?`,
-      )
-    ) {
-      return;
-    }
-
-    setBusy(true);
-    setError("");
-    try {
-      const result = await confirmBookImport(csvText);
-      setRows(result.rows);
-      setReport(result);
-      if (result.error) {
-        setError(result.error);
-      }
-    } catch {
-      setError("Import could not be completed. If any row status is uncertain, run the preview again.");
-    } finally {
-      setBusy(false);
-    }
+    if (!window.confirm(t("Confirm import of {count} validated products?").replace("{count}", String(readyCount)))) return;
+    setImporting(true); setError("");
+    try { const result = await confirmBookImport(csvText); setRows(result.rows); setReport(result); if (result.error) setError(bn ? "কিছু সারি ইমপোর্ট হয়নি। রিপোর্ট পর্যালোচনা করুন।" : "Some rows could not be imported. Review the report."); }
+    catch { setError(bn ? "ইমপোর্ট সম্পন্ন করা যায়নি। অবস্থা অনিশ্চিত হলে আবার Preview চালান।" : "Import could not be completed. If any row status is uncertain, run the preview again."); }
+    finally { setImporting(false); }
   }
 
-  function handleFileChange() {
-    setCsvText("");
-    setFileName("");
-    setRows([]);
-    setReport(null);
-    setError("");
-  }
-
-  return (
-    <section
-      aria-labelledby="book-import-heading"
-      className="mt-8 rounded-2xl border border-brand-100 bg-white p-5 shadow-sm sm:p-7"
-    >
-      <h2 id="book-import-heading" className="text-xl font-bold">
-        Bulk Import Products (CSV / XLSX)
-      </h2>
-      <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-        Smart Catalog CSV supports books, courses and other product types. Required headers: <code className="rounded bg-slate-100 px-1">product_name</code>, <code className="rounded bg-slate-100 px-1">image_url</code>, and <code className="rounded bg-slate-100 px-1">sales_type</code>. Legacy <code className="rounded bg-slate-100 px-1">book_name</code> files are also supported. Maximum 500 rows / 512 KiB. Preview validates product type, sales mode, prices, approved affiliate URLs and existing category paths. New authors, publishers, brands and instructors are deduplicated and linked automatically. Every imported product stays an unpublished draft.
-      </p>
-      <p className="mt-2 text-sm leading-6 text-amber-900">
-        Affiliate products open the external partner link and cannot be checked out directly. A CSV Bestseller flag adds the product to a draft admin-curated Bestsellers list; it does not claim verified sales ranking. Categories must already exist in Catalog Entities.
-      </p>
-      <a href="/templates/smart-catalog-import-template.csv" download className="mt-3 inline-flex min-h-10 items-center rounded-lg border border-brand-200 px-3 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-50">
-        Download Smart Catalog CSV Template (Excel-এ খুলে XLSX হিসেবেও Save করা যাবে)
-      </a>
-
-      <div className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-        <div>
-          <label
-            htmlFor="book-import-csv"
-            className="mb-2 block text-sm font-semibold text-slate-700"
-          >
-            CSV অথবা XLSX file
-          </label>
-          <input
-            ref={fileInputRef}
-            id="book-import-csv"
-            type="file"
-            accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            disabled={busy}
-            onChange={handleFileChange}
-            className="block min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1 file:font-semibold file:text-brand-800"
-          />
-        </div>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={handlePreview}
-          className="min-h-11 rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {busy ? "Validating…" : "Preview & Validate"}
-        </button>
-      </div>
-
-      {fileName && (
-        <p className="mt-3 text-sm text-slate-600">Selected: {fileName}</p>
-      )}
-      {error && (
-        <p role="alert" className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {error}
-        </p>
-      )}
-      {report?.rows.length ? <Summary rows={report.rows} /> : null}
-      {rows.length > 0 && <ImportRows rows={rows} />}
-      {rows.some((row) => row.status === "ready") && !report && !error && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={handleConfirm}
-          className="mt-5 min-h-11 rounded-lg bg-brand-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-900 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {busy ? "Importing…" : "Confirm Import of Valid Rows"}
-        </button>
-      )}
-      {report && (
-        <p role="status" className="mt-4 text-sm leading-6 text-slate-600">
-          Review the import report. Fix failed or invalid rows, select the CSV again
-          and run a new preview.
-        </p>
-      )}
-    </section>
-  );
+  return <section aria-labelledby="book-import-heading" className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+    <h2 id="book-import-heading" className="scroll-mt-24 text-xl font-bold text-slate-900">{t("Bulk Import Products (CSV / XLSX)")}</h2>
+    <p className="mt-1 text-sm text-slate-600">{bn ? "সর্বোচ্চ 512 KB · একবারে সর্বোচ্চ 500টি সারি" : "Maximum 512 KB · Up to 500 rows per import"}</p>
+    <details className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3"><summary className="cursor-pointer text-sm font-semibold text-emerald-800">{t("Import rules & required columns")}</summary>
+      <ul className="mt-3 list-inside list-disc space-y-2 text-sm leading-6 text-slate-700">
+        <li>{bn ? "প্রয়োজনীয় কলাম:" : "Required columns:"} <code className="rounded bg-white px-1.5 py-0.5">product_name</code>, <code className="rounded bg-white px-1.5 py-0.5">image_url</code>, <code className="rounded bg-white px-1.5 py-0.5">sales_type</code>।</li>
+        <li>{bn ? "পুরোনো ফাইলের" : "Legacy files may use"} <code className="rounded bg-white px-1.5 py-0.5">book_name</code> {bn ? "কলামও সমর্থিত।" : "instead of product_name."}</li>
+        <li>{bn ? "Affiliate পণ্যে অনুমোদিত HTTPS partner URL আবশ্যক।" : "Affiliate products require an approved HTTPS partner URL."} <code className="rounded bg-white px-1.5 py-0.5">affiliate_url</code></li>
+        <li>{bn ? "Bestseller flag শুধু draft curated তালিকায় যোগ করে; বিক্রির র‍্যাঙ্কিং যাচাই করে না।" : "The bestseller flag adds to a draft curated list; it does not verify sales rankings."} <code className="rounded bg-white px-1.5 py-0.5">bestseller</code></li>
+        <li>{bn ? "ক্যাটাগরি আগে থেকেই Catalog Entities-এ থাকতে হবে; নতুন পণ্য unpublished draft হবে।" : "Categories must already exist in Catalog Entities; imported products remain unpublished drafts."}</li>
+      </ul>
+    </details>
+    <div className="mt-3"><a href="/templates/smart-catalog-import-template.csv" download className="inline-flex min-h-10 items-center rounded-lg border border-emerald-200 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">{t("Download CSV Template")}</a><p className="mt-1 text-xs text-slate-500">{t("Open in Excel or Google Sheets to save as .xlsx")}</p></div>
+    <div onDragOver={handleDragOver} onDragLeave={() => setDragging(false)} onDrop={handleDrop} className={`mt-5 rounded-xl border-2 border-dashed p-5 text-center transition ${dragging && !busy ? "border-emerald-600 bg-emerald-50" : "border-slate-300 bg-slate-50"} `}>
+      <input ref={fileInputRef} id="book-import-csv" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={busy} onChange={handleFileChange} className="sr-only" />
+      <div className="mx-auto flex size-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800"><span aria-hidden="true" className="text-xl">⇧</span></div>
+      <p className="mt-2 text-sm font-semibold text-slate-800">{bn ? "ফাইল এখানে টেনে আনুন অথবা নির্বাচন করুন" : "Drop a file here or browse"}</p>
+      <p className="mt-1 text-xs text-slate-500">.csv / .xlsx · 512 KB</p>
+      <button type="button" disabled={busy} onClick={() => fileInputRef.current?.click()} className="mt-3 min-h-10 rounded-lg bg-emerald-50 px-4 text-sm font-semibold text-emerald-800 disabled:opacity-50">{bn ? "ফাইল নির্বাচন" : "Choose file"}</button>
+      {selectedFile && !error && <p className="mt-3 text-xs font-medium text-emerald-800" aria-live="polite">{selectedFile.name} · {(selectedFile.size / 1024).toFixed(1)} KB</p>}
+      {error && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{bn ? "ফাইল বাতিল:" : "File rejected:"} {error}</p>}
+    </div>
+    <button type="button" disabled={busy || !csvText} onClick={handlePreview} className="mt-4 min-h-11 rounded-lg bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50">{loadingFile ? t("Loading file…") : validating ? t("Validating…") : importing ? (bn ? "ইমপোর্ট হচ্ছে…" : "Importing…") : t("Preview & Validate")}</button>
+    {report?.rows.length ? <Summary rows={report.rows} bn={bn} /> : null}
+    {rows.length > 0 && <ImportRows rows={rows} bn={bn} language={language} />}
+    {rows.some((row) => row.status === "ready") && !report && !error && <button type="button" disabled={busy} onClick={handleConfirm} className="mt-5 min-h-11 rounded-lg bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-900 disabled:opacity-50">{importing ? (bn ? "ইমপোর্ট হচ্ছে…" : "Importing…") : (bn ? "প্রস্তুত সারিগুলো ইমপোর্ট নিশ্চিত করুন" : "Confirm Import of Valid Rows")}</button>}
+    {report && <p role="status" className="mt-4 text-sm leading-6 text-slate-600">{bn ? "ইমপোর্ট রিপোর্ট দেখুন। ব্যর্থ বা ভুল সারি সংশোধন করে নতুন করে Preview চালান।" : "Review the import report. Fix failed or invalid rows, select the CSV again and run a new preview."}</p>}
+  </section>;
 }
