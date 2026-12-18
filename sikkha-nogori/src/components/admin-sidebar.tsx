@@ -95,9 +95,9 @@ function AdminTopbar({ identity, onMenuClick }: { identity: AdminIdentity; onMen
 
   const iconBtn = "flex size-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-800";
   return (
-    <header className="sticky top-0 z-40 flex min-h-[64px] items-center gap-2 border-b border-slate-200/80 bg-white/95 px-3 shadow-sm backdrop-blur sm:min-h-[72px] sm:px-7">
+    <header className="sticky top-0 z-40 flex min-w-0 shrink-0 min-h-[64px] items-center gap-2 border-b border-slate-200/80 bg-white/95 px-3 shadow-sm backdrop-blur sm:min-h-[72px] sm:px-7">
       <button type="button" onClick={onMenuClick} aria-label="Open navigation menu" className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#062c22] text-white lg:hidden"><AdminIcon name="menu" /></button>
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex min-w-0 items-center gap-2">
         <Dropdown id="bell" open={open} setOpen={setOpen} label="Notifications" triggerClass={iconBtn} trigger={<AdminIcon name="bell" className="size-[19px]" />}>
           <p className="text-sm font-bold text-slate-900">Notifications</p>
           <p className="mt-1 text-xs leading-5 text-slate-500">There are no new notifications.</p>
@@ -136,7 +136,7 @@ export function AdminShell({ children, identity }: { children: React.ReactNode; 
   }, [mobileOpen]);
 
   return (
-    <div lang="en" className="flex h-screen overflow-hidden bg-[#f2f7f5]">
+    <div className="flex h-screen min-w-0 overflow-x-clip overflow-hidden bg-slate-50">
       <aside className="hidden h-full w-[276px] shrink-0 flex-col overflow-y-auto border-r border-emerald-900/40 bg-[#062c22] px-4 py-5 text-white lg:flex">
         <Brand />
         <div className="my-5 h-px bg-emerald-400/15" />
@@ -148,9 +148,9 @@ export function AdminShell({ children, identity }: { children: React.ReactNode; 
           </div>
         </div>
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-clip overflow-hidden">
         <AdminTopbar key={pathname} identity={identity} onMenuClick={() => setMobileOpen(true)} />
-        <div className="min-w-0 flex-1 overflow-y-auto">{children}</div>
+        <div className="min-w-0 flex-1 overflow-x-clip overflow-y-auto">{children}</div>
       </div>
       {mobileOpen && (
         <div className="fixed inset-0 z-[100] lg:hidden" role="dialog" aria-modal="true" aria-label="Admin navigation">
