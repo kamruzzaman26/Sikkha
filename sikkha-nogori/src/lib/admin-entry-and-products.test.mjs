@@ -76,6 +76,12 @@ test("products page uses Bengali-default cookie language without changing admin 
   assert.ok(confirmation[2].includes("{count}") && confirmation[3].includes("{count}"));
 });
 
+test("course import heading and info card avoid sticky-header and warning styling regressions", async () => {
+  const page = await read("app/admin/courses/page.tsx");
+  assert.match(page, /<h2 className="scroll-mt-24 font-bold">Bulk Course Import<\\/h2>/);
+  assert.ok(!page.includes("bg-amber-50"));
+});
+
 test("bulk import guards file edge cases, uses three separate activity states, and localizes summary", async () => {
   const importer = await read("components/admin-book-import.tsx");
   assert.ok(importer.includes("if (busy || !file) return;"));
