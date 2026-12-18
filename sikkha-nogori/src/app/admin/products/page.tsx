@@ -1100,6 +1100,7 @@ async function AdminContent({
                       : `No ${title} have been added yet.`}
                   </p>
                 ) : (
+                  <>
                   <div className="mt-3 grid min-w-0 gap-3 md:hidden">
                     {entries.map((product) => {
                       const categoryLabel = product.category || (primaryByProduct.get(product.id) ? categoryById.get(primaryByProduct.get(product.id)!)?.name : null) || "Uncategorized";
@@ -1238,6 +1239,7 @@ async function AdminContent({
                       </tbody>
                     </table>
                   </div>
+                  </>
                 )}
               </section>
             ))}
