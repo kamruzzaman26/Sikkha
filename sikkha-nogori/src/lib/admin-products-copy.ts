@@ -16,6 +16,7 @@ export const adminProductsCopy: Record<string, Record<AdminProductsLanguage, str
   "Loading file…": { bn: "ফাইল পড়া হচ্ছে…", en: "Loading file…" },
   "Validating…": { bn: "যাচাই হচ্ছে…", en: "Validating…" },
   "Copied": { bn: "কপি হয়েছে", en: "Copied" },
+  "Needs correction": { bn: "সংশোধন প্রয়োজন", en: "Needs correction" },
   "Total products": { bn: "মোট প্রোডাক্ট", en: "Total products" },
   "Published products": { bn: "প্রকাশিত প্রোডাক্ট", en: "Published products" },
   "Draft products": { bn: "ড্রাফট প্রোডাক্ট", en: "Draft products" },
