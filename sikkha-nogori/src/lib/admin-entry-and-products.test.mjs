@@ -88,6 +88,8 @@ test("bulk import guards file edge cases, uses three separate activity states, a
   assert.ok(importer.includes("loadingFile ? t(\"Loading file…\") : validating ? t(\"Validating…\")"));
   assert.ok(importer.includes('items.join(" · ")'));
   assert.ok(importer.includes("Needs correction"));
+  const copy = await read("lib/admin-products-copy.ts");
+  assert.ok(copy.includes('"Needs correction": { bn: "সংশোধন প্রয়োজন", en: "Needs correction" }'));
   assert.ok(importer.includes('items.join(" · ")'));
   assert.ok(importer.includes("Confirm import of {count} validated products?"));
   assert.ok(importer.includes("<details"));
