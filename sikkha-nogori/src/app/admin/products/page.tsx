@@ -538,7 +538,7 @@ function ProductForm({
             Categories (select multiple)
           </legend>
           <details className="mt-1" open={selectedCategoryIds.length === 0}>
-            <summary className="cursor-pointer text-sm font-semibold text-brand-800">
+            <summary className="cursor-pointer text-sm font-semibold text-emerald-800">
               {selectedCategoryIds.length} selected — Open list
             </summary>
             <div className="mt-3 max-h-72 space-y-1 overflow-y-auto rounded-lg border border-slate-100 p-2">
@@ -609,7 +609,7 @@ function ProductForm({
         Publish in public catalog
       </label>
 
-      <AdminSubmitButton pendingLabel="Saving product…" className="min-h-11 w-fit rounded-xl bg-brand-700 px-5 text-sm font-semibold text-white transition hover:bg-brand-800">{product ? "Update Product" : "Add Product"}</AdminSubmitButton>
+      <AdminSubmitButton pendingLabel="Saving product…" className="min-h-11 w-fit rounded-xl bg-emerald-800 px-5 text-sm font-semibold text-white transition hover:bg-emerald-900">{product ? "Update Product" : "Add Product"}</AdminSubmitButton>
     </AdminAutoDraftForm>
   );
 }
@@ -912,13 +912,13 @@ async function AdminContent({
               { href: "/admin/affiliates", label: "Affiliate Accounts", icon: "affiliates" as const, note: "Manage partner accounts" },
               { href: "/admin/users", label: "Manage Users", icon: "customers" as const, note: "View customer accounts" },
             ].map((action) => (
-              <Link key={action.href} href={action.href} className="group flex min-h-[92px] items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-800 transition group-hover:bg-[#1f44ae] group-hover:text-white"><AdminIcon name={action.icon} /></span>
+              <Link key={action.href} href={action.href} className="group flex min-h-[92px] items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800 transition group-hover:bg-emerald-800 group-hover:text-white"><AdminIcon name={action.icon} /></span>
                 <span className="min-w-0">
                   <span className="block text-sm font-extrabold text-slate-900">{action.label}</span>
                   <span className="mt-1 block text-xs text-slate-500">{action.note}</span>
                 </span>
-                <span className="ml-auto text-lg text-slate-300 transition group-hover:translate-x-1 group-hover:text-blue-700">→</span>
+                <span className="ml-auto text-lg text-slate-300 transition group-hover:translate-x-1 group-hover:text-emerald-800">→</span>
               </Link>
             ))}
           </section>
@@ -932,10 +932,10 @@ async function AdminContent({
               { label: "Draft products", value: products.filter((product) => !product.is_published && !product.archived_at).length, icon: "edit" as const },
               { label: "Active affiliate links", value: links.filter((link) => link.is_active).length, icon: "affiliates" as const },
             ].map((card) => (
-              <div key={card.label} className="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+              <div key={card.label} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-semibold text-slate-600">{card.label}</p>
-                  <span className="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-800"><AdminIcon name={card.icon} /></span>
+                  <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800"><AdminIcon name={card.icon} /></span>
                 </div>
                 <p className="mt-4 text-3xl font-bold tracking-tight tabular-nums text-slate-900">{card.value}</p>
               </div>
@@ -946,7 +946,7 @@ async function AdminContent({
         {statusMessage && (
           <p
             role="status"
-            className="mt-6 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 font-medium text-brand-900"
+            className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 font-medium text-emerald-900"
           >
             {statusMessage}
           </p>
@@ -967,7 +967,7 @@ async function AdminContent({
 
           {canManageProducts && (
             <details open={courseEntry} className="group mt-5 rounded-xl border border-slate-200 bg-white open:bg-slate-50/70">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-brand-800 [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-emerald-800 [&::-webkit-details-marker]:hidden">
                 <span className="inline-flex items-center gap-2"><AdminIcon name="add" className="size-4" />{courseEntry ? "Add a course to catalog" : "Add a product to catalog"}</span>
                 <AdminIcon name="chevron" className="size-4 transition group-open:rotate-180" />
               </summary>
@@ -1006,7 +1006,7 @@ async function AdminContent({
                 name="productQuery"
                 type="search"
                 defaultValue={productQueryInput}
-                className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
               />
             </div>
             <div>
@@ -1020,7 +1020,7 @@ async function AdminContent({
                 id="admin-product-type"
                 name="productTypeFilter"
                 defaultValue={productTypeFilter}
-                className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
               >
                 <option value="all">All Types</option>
                 {productTypes.map((type) => (
@@ -1041,7 +1041,7 @@ async function AdminContent({
                 id="admin-product-archive"
                 name="archivedFilter"
                 defaultValue={archivedFilter}
-                className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
               >
                 <option value="all">All Products</option>
                 <option value="active">Not Archived</option>
@@ -1059,7 +1059,7 @@ async function AdminContent({
                 id="admin-product-publication"
                 name="publicationFilter"
                 defaultValue={publicationFilter}
-                className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
               >
                 <option value="all">All Statuses</option>
                 <option value="published">Published</option>
@@ -1068,14 +1068,14 @@ async function AdminContent({
             </div>
             <button
               type="submit"
-              className="min-h-11 rounded-xl bg-brand-700 px-5 text-sm font-semibold text-white transition hover:bg-brand-800"
+              className="min-h-11 rounded-xl bg-emerald-800 px-5 text-sm font-semibold text-white transition hover:bg-emerald-900"
             >
               Apply Filters
             </button>
             {hasProductFilters && (
               <Link
                 href="/admin/products#product-catalog"
-                className="min-h-11 content-center text-sm font-semibold text-brand-800 underline underline-offset-2 sm:col-span-full"
+                className="min-h-11 content-center text-sm font-semibold text-emerald-800 underline underline-offset-2 sm:col-span-full"
               >
                 Clear Filters
               </Link>
@@ -1268,7 +1268,7 @@ async function AdminContent({
                   name="label"
                   required
                   maxLength={120}
-                  className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
                 />
               </div>
               <div>
@@ -1284,12 +1284,12 @@ async function AdminContent({
                   required
                   maxLength={80}
                   pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-                  className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
                 />
               </div>
               <button
                 type="submit"
-                className="min-h-11 rounded-xl bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800"
+                className="min-h-11 rounded-xl bg-emerald-800 px-5 text-sm font-semibold text-white hover:bg-emerald-900"
               >
                 Add Type
               </button>
@@ -1300,7 +1300,7 @@ async function AdminContent({
         <section id="affiliate-links" className="mt-7 min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-xl font-bold">Create Affiliate Link</h2>
           {affiliateProducts.length === 0 ? (
-            <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 leading-6 text-amber-900">
+            <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 leading-6 text-slate-700">
               First, save a product with the Affiliate sales mode.
             </p>
           ) : (
@@ -1318,7 +1318,7 @@ async function AdminContent({
                     name="productId"
                     required
                     defaultValue=""
-                    className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
                   >
                     <option value="" disabled>
                       Select a product
@@ -1343,7 +1343,7 @@ async function AdminContent({
                     name="partner"
                     required
                     defaultValue=""
-                    className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
                   >
                     <option value="" disabled>
                       Select a partner
@@ -1372,13 +1372,13 @@ async function AdminContent({
                   required
                   maxLength={2048}
                   placeholder="https://..."
-                  className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-fit min-h-11 rounded-xl bg-brand-700 px-5 text-sm font-semibold text-white transition hover:bg-brand-800"
+                className="w-fit min-h-11 rounded-xl bg-emerald-800 px-5 text-sm font-semibold text-white transition hover:bg-emerald-900"
               >
                 Create Link
               </button>
@@ -1386,7 +1386,7 @@ async function AdminContent({
           )}
         </section>
 
-        <section className="mt-7 rounded-2xl border border-blue-100 bg-white shadow-sm">
+        <section className="mt-7 rounded-2xl border border-slate-200/80 bg-white shadow-sm">
           <div className="px-5 pt-5 sm:px-6 sm:pt-6">
             <h2 className="text-xl font-bold">Saved Affiliate Links</h2>
             <p className="mt-1 text-sm text-slate-600">{links.length} links total</p>
@@ -1457,7 +1457,7 @@ async function AdminContent({
                     </div>
 
                     <details className="group mt-3 rounded-xl border border-slate-200 bg-white open:bg-slate-50/70">
-                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-brand-800 [&::-webkit-details-marker]:hidden">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-emerald-800 [&::-webkit-details-marker]:hidden">
                         <span className="inline-flex items-center gap-2"><AdminIcon name="edit" className="size-4" />Edit link</span>
                         <AdminIcon name="chevron" className="size-4 transition group-open:rotate-180" />
                       </summary>
@@ -1473,7 +1473,7 @@ async function AdminContent({
                               name="productId"
                               required
                               defaultValue={link.product_id}
-                              className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                              className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
                             >
                               {products.map((product) => (
                                 <option key={product.id} value={product.id}>
@@ -1491,7 +1491,7 @@ async function AdminContent({
                               name="partner"
                               required
                               defaultValue={link.partner ?? ""}
-                              className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                              className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
                             >
                               <option value="" disabled>
                                 Select a partner
@@ -1516,13 +1516,13 @@ async function AdminContent({
                             required
                             maxLength={2048}
                             defaultValue={link.url}
-                            className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                            className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
                           />
                         </div>
                         <div>
                           <button
                             type="submit"
-                            className="min-h-11 rounded-xl bg-brand-700 px-5 text-sm font-semibold text-white transition hover:bg-brand-800"
+                            className="min-h-11 rounded-xl bg-emerald-800 px-5 text-sm font-semibold text-white transition hover:bg-emerald-900"
                           >
                             Save changes
                           </button>
