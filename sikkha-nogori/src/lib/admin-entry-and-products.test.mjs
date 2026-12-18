@@ -16,6 +16,15 @@ test("admin entry routes report-capable admins to dashboard and product editors 
   assert.ok(page.includes("<Suspense"));
 });
 
+test("admin entry redirects missing sessions instead of throwing an auth error", async () => {
+  const page = await read("app/admin/page.tsx");
+  const authErrors = await read("lib/supabase/auth-errors.ts");
+  assert.ok(page.includes('import { isNoActiveSessionError } from "@/lib/supabase/auth-errors"'));
+  assert.match(page, /if \(userError && !isNoActiveSessionError\(userError\)\) \{\s*throw new Error\("Unable to verify the signed-in user\."/);
+  assert.ok(authErrors.includes('error.name === "AuthSessionMissingError"'));
+  assert.ok(page.includes('if (!user) return redirect("/admin/login")'));
+});
+
 test("products route retains permission and Suspense boundaries with a compact horizontal table", async () => {
   const page = await read("app/admin/products/page.tsx");
   assert.ok(page.includes('requirePermission("manage_products")'));

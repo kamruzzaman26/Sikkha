@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import BookCard from "@/components/book-card";
 import { getActiveAffiliateLinkMap } from "@/lib/supabase/affiliate-links";
 import MobileCatalogFilters from "@/components/mobile-catalog-filters";
@@ -53,6 +54,7 @@ async function BookResults({
 }: {
   searchParams: BookSearchParams;
 }) {
+  await connection();
   const params = await searchParams;
   const query = firstValue(params.q).trim().slice(0, 100);
   const categoryParam = firstValue(params.category).slice(0, 120);
