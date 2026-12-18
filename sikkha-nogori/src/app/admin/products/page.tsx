@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { AdminBookImport } from "@/components/admin-book-import";
 import { ProductImageUpload } from "@/components/admin-product-image-upload";
@@ -9,6 +10,8 @@ import { AdminAutoDraftForm } from "@/components/admin-auto-draft-form";
 import { AdminSubmitButton } from "@/components/admin-submit-button";
 import { AdminIcon } from "@/components/admin-icons";
 import { AdminProductEditDialog } from "@/components/admin-product-edit-dialog";
+import { AdminProductsLanguageToggle } from "@/components/admin-products-language-toggle";
+import type { AdminProductsLanguage } from "@/lib/admin-products-copy";
 import {
   logoutAdmin,
   addProductType,
@@ -167,6 +170,7 @@ function ProductForm({
   entityOptions,
   selectedEntityIds,
   primaryEntityIds,
+  language,
 }: {
   product?: ProductFormValue;
   idPrefix: string;
@@ -181,6 +185,7 @@ function ProductForm({
   entityOptions: EntityOptions;
   selectedEntityIds: EntitySelections;
   primaryEntityIds: EntityPrimaries;
+  language: AdminProductsLanguage;
 }) {
   const inputClass =
     "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5";
@@ -523,7 +528,7 @@ function ProductForm({
         </div>
       </div>
 
-            <ProductImageUpload idPrefix={idPrefix} initialUrl={product?.image_url ?? ""} />
+            <ProductImageUpload idPrefix={idPrefix} initialUrl={product?.image_url ?? ""} language={language} />
 
       {categoryOptions.length > 0 && (
         <fieldset className="rounded-xl border border-slate-200 p-4">
@@ -612,6 +617,8 @@ async function AdminContent({
   searchParams,
 }: Pick<PageProps<"/admin/products">, "searchParams">) {
   await connection();
+  const cookieStore = await cookies();
+  const language: AdminProductsLanguage = cookieStore.get("admin-products-language")?.value === "en" ? "en" : "bn";
   const { supabase, role } = await requirePermission("manage_products");
   const canManageProducts = role === "admin" || role === "editor" || role === "super_admin";
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- table names are fixed by the catalog entity schema.
@@ -862,32 +869,32 @@ async function AdminContent({
   );
 
   return (
-    <main lang="en" className="min-h-screen bg-[#f4f7ff] px-4 py-6 text-slate-900 sm:px-7 sm:py-8 xl:px-10">
-      <div className="mx-auto max-w-[1500px]">
-        <header className="relative overflow-hidden rounded-[28px] border border-slate-800 bg-[#101b35] px-6 py-7 text-white shadow-xl sm:px-8 sm:py-9">
-          <div className="pointer-events-none absolute -right-12 -top-20 size-64 rounded-full bg-blue-500/15 blur-3xl" />
-          <div className="relative flex flex-wrap items-end justify-between gap-4">
+    <main lang={language} className="min-h-screen min-w-0 overflow-x-clip bg-slate-50 px-4 py-5 text-slate-900 sm:px-7 sm:py-7 xl:px-10">
+      <div className="mx-auto min-w-0 max-w-[1500px]">
+        <header className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm sm:px-6">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-200">PRODUCT MANAGEMENT</p>
-              <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-white">
+              <p className="text-xs font-bold text-emerald-800">প্রোডাক্ট ব্যবস্থাপনা</p>
+              <h1 className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
                 Products &amp; Affiliate Links
               </h1>
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-blue-100/80">
+              <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-600">
                 Organize your product catalog, partner links, categories, and product details. Third-party
                 seller products are not available for direct checkout.
               </p>
             </div>
-            <div className="relative flex flex-wrap gap-2.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <AdminProductsLanguageToggle language={language} />
               <Link
                 href="/"
-                className="inline-flex min-h-11 items-center rounded-xl border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"
+                className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50"
               >
                 View storefront
               </Link>
               <form action={logoutAdmin}>
                 <button
                   type="submit"
-                  className="inline-flex min-h-11 items-center rounded-xl border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"
+                  className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50"
                 >
                   Sign out
                 </button>
@@ -944,14 +951,14 @@ async function AdminContent({
           </p>
         )}
 
-        {role === "admin" && <AdminBookImport />}
+        {role === "admin" && <AdminBookImport language={language} />}
 
         {canManageProducts && (
         <section
           id="product-catalog"
-          className="mt-7 rounded-2xl border border-blue-100 bg-white p-5 shadow-sm sm:p-6"
+          className="mt-7 min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6"
         >
-          <h2 className="text-xl font-bold">Product Catalog</h2>
+          <h2 className="scroll-mt-24 text-xl font-bold">Product Catalog</h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
             Published and categorized products appear in the public catalog. Affiliate product prices are not treated as verified current prices. For direct-sale products,
             enter a verified selling price.
@@ -966,6 +973,7 @@ async function AdminContent({
               <div className="border-t border-slate-200 p-4">
                 <ProductForm
                   idPrefix="new-product"
+                  language={language}
                   productTypes={productTypes}
                   defaultProductType={courseEntry ? "course" : "book"}
                   defaultCommerceMode={courseEntry ? "affiliate" : ""}
@@ -1079,7 +1087,7 @@ async function AdminContent({
 
           <div className="mt-6 grid gap-8">
             {productGroups.map(({ slug, title, entries }) => (
-              <section key={slug} aria-label={`${title} catalog`}>
+              <section key={slug} aria-label={`${title} catalog`} className="min-w-0 scroll-mt-24">
                 <div className="flex items-center gap-2">
                   <h3 className="text-base font-bold text-slate-900">{title}</h3>
                   <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-slate-100 px-2 text-xs font-bold text-slate-700">{entries.length}</span>
@@ -1091,7 +1099,7 @@ async function AdminContent({
                       : `No ${title} have been added yet.`}
                   </p>
                 ) : (
-                  <div className="mt-3 overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                  <div className="mt-3 hidden min-w-0 overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
                     <table className="w-full min-w-[760px] table-fixed text-left text-sm">
                       <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
                         <tr>
@@ -1141,10 +1149,11 @@ async function AdminContent({
                               </td>
                               <td className="px-3 py-2">
                                 <div className="flex items-center justify-end gap-1.5">
-                                  <AdminProductEditDialog title={product.title}>
+                                  <AdminProductEditDialog title={product.title} language={language}>
                                     <ProductForm
                                       product={product}
                                       idPrefix={`product-${product.id}`}
+                                      language={language}
                                       productTypes={productTypes}
                                       courseAffiliateFields={product.product_type === "course" && product.commerce_mode === "affiliate"}
                                       courseAffiliateLink={courseAffiliateByProduct.get(product.id) ?? null}
@@ -1210,7 +1219,7 @@ async function AdminContent({
         )}
 
         {role === "admin" && (
-          <section className="mt-7 rounded-2xl border border-blue-100 bg-white p-5 shadow-sm sm:p-6">
+          <section className="mt-7 min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
             <h2 className="text-xl font-bold">Add Product Type</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
               New types become available in product forms. Types already in use
@@ -1261,7 +1270,7 @@ async function AdminContent({
           </section>
         )}
 
-        <section id="affiliate-links" className="mt-7 rounded-2xl border border-blue-100 bg-white p-5 shadow-sm sm:p-6">
+        <section id="affiliate-links" className="mt-7 min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-xl font-bold">Create Affiliate Link</h2>
           {affiliateProducts.length === 0 ? (
             <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 leading-6 text-amber-900">
@@ -1508,9 +1517,11 @@ async function AdminContent({
           )}
         </section>
 
-        <section className="mt-7 rounded-2xl border border-rose-200 bg-white shadow-sm">
-          <div className="px-5 pt-5 sm:px-6 sm:pt-6">
-            <h2 className="text-xl font-bold">Deleted Affiliate Links</h2>
+        <section className="mt-7 rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+          <details className="group">
+          <summary className="cursor-pointer list-none px-5 pt-5 text-xl font-bold text-emerald-800 sm:px-6 sm:pt-6">Deleted Affiliate Links</summary>
+          <div className="px-5 pt-2 sm:px-6">
+            <h2 className="sr-only">Deleted Affiliate Links</h2>
             <p className="mt-1 text-sm text-slate-600">{deletedLinks.length} deleted links · Restoring keeps the previous active/inactive state.</p>
           </div>
           {deletedLinks.length === 0 ? (
@@ -1537,6 +1548,8 @@ async function AdminContent({
               })}
             </ul>
           )}
+          </div>
+        </details>
         </section>
       </div>
     </main>
