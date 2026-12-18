@@ -88,7 +88,7 @@ export function AdminBookImport({ language = "bn" }: { language?: AdminProductsL
   async function handleConfirm() {
     if (busy || !csvText || !rows.some((row) => row.status === "ready")) { setError(bn ? "ইমপোর্টের জন্য যাচাইকৃত নতুন সারি নেই।" : "There are no validated new rows ready to import."); return; }
     const readyCount = rows.filter((row) => row.status === "ready").length;
-    if (!window.confirm(bn ? `${readyCount}টি যাচাইকৃত নতুন প্রোডাক্ট ড্রাফট হিসেবে সংরক্ষণ করবেন?` : `Save ${readyCount} validated new products as unpublished drafts?`)) return;
+    if (!window.confirm(t("Confirm import of {count} validated products?").replace("{count}", String(readyCount)))) return;
     setImporting(true); setError("");
     try { const result = await confirmBookImport(csvText); setRows(result.rows); setReport(result); if (result.error) setError(bn ? "কিছু সারি ইমপোর্ট হয়নি। রিপোর্ট পর্যালোচনা করুন।" : "Some rows could not be imported. Review the report."); }
     catch { setError(bn ? "ইমপোর্ট সম্পন্ন করা যায়নি। অবস্থা অনিশ্চিত হলে আবার Preview চালান।" : "Import could not be completed. If any row status is uncertain, run the preview again."); }
