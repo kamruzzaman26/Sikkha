@@ -16,6 +16,7 @@ export const adminProductsCopy: Record<string, Record<AdminProductsLanguage, str
   "Loading file…": { bn: "ফাইল পড়া হচ্ছে…", en: "Loading file…" },
   "Validating…": { bn: "যাচাই হচ্ছে…", en: "Validating…" },
   "Copied": { bn: "কপি হয়েছে", en: "Copied" },
+  "Confirm import of {count} validated products?": { bn: "যাচাইকৃত {count}টি প্রোডাক্ট ইমপোর্ট নিশ্চিত করবেন?", en: "Confirm import of {count} validated products?" },
 };
 
 export function adminProductsText(key: string, language: AdminProductsLanguage): string {
