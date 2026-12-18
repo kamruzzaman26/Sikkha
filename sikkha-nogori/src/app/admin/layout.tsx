@@ -39,8 +39,8 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <div data-admin-route>
-      <Suspense fallback={<div className="min-h-screen bg-[#f4f6fb]" />}>
+    <div data-admin-route className="min-w-0 overflow-x-clip">
+      <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
         <AdminChrome>{children}</AdminChrome>
       </Suspense>
     </div>
