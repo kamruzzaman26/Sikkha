@@ -12,7 +12,7 @@ import { AdminIcon } from "@/components/admin-icons";
 import { AdminProductEditDialog } from "@/components/admin-product-edit-dialog";
 import { AdminProductsLanguageToggle } from "@/components/admin-products-language-toggle";
 import { AdminCopyLinkButton } from "@/components/admin-copy-link-button";
-import type { AdminProductsLanguage } from "@/lib/admin-products-copy";
+import { adminProductsText, type AdminProductsLanguage } from "@/lib/admin-products-copy";
 import {
   logoutAdmin,
   addProductType,
@@ -620,6 +620,7 @@ async function AdminContent({
   await connection();
   const cookieStore = await cookies();
   const language: AdminProductsLanguage = cookieStore.get("admin-products-language")?.value === "en" ? "en" : "bn";
+  const t = (key: string) => adminProductsText(key, language);
   const { supabase, role } = await requirePermission("manage_products");
   const canManageProducts = role === "admin" || role === "editor" || role === "super_admin";
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- table names are fixed by the catalog entity schema.
@@ -877,7 +878,7 @@ async function AdminContent({
             <div className="min-w-0">
               <p className="text-xs font-bold text-emerald-800">প্রোডাক্ট ব্যবস্থাপনা</p>
               <h1 className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
-                Products &amp; Affiliate Links
+                {t("Products & Affiliate Links")}
               </h1>
               <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-600">
                 Organize your product catalog, partner links, categories, and product details. Third-party
@@ -890,14 +891,14 @@ async function AdminContent({
                 href="/"
                 className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50"
               >
-                View storefront
+                {t("View storefront")}
               </Link>
               <form action={logoutAdmin}>
                 <button
                   type="submit"
                   className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50"
                 >
-                  Sign out
+                  {t("Sign out")}
                 </button>
               </form>
             </div>
@@ -934,7 +935,7 @@ async function AdminContent({
             ].map((card) => (
               <div key={card.label} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm font-semibold text-slate-600">{card.label}</p>
+                  <p className="text-sm font-semibold text-slate-600">{t(card.label)}</p>
                   <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800"><AdminIcon name={card.icon} /></span>
                 </div>
                 <p className="mt-4 text-3xl font-bold tracking-tight tabular-nums text-slate-900">{card.value}</p>
@@ -959,7 +960,7 @@ async function AdminContent({
           id="product-catalog"
           className="mt-7 min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6"
         >
-          <h2 className="scroll-mt-24 text-xl font-bold">Product Catalog</h2>
+          <h2 className="scroll-mt-24 text-xl font-bold">{t("Product Catalog")}</h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
             Published and categorized products appear in the public catalog. Affiliate product prices are not treated as verified current prices. For direct-sale products,
             enter a verified selling price.
@@ -999,7 +1000,7 @@ async function AdminContent({
                 htmlFor="admin-product-query"
                 className="mb-2 block text-sm font-semibold text-slate-700"
               >
-                Search name, slug, category, author, publisher, or description
+                {t("Search name, slug, category, author, publisher, or description")}
               </label>
               <input
                 id="admin-product-query"
@@ -1014,7 +1015,7 @@ async function AdminContent({
                 htmlFor="admin-product-type"
                 className="mb-2 block text-sm font-semibold text-slate-700"
               >
-                Product Type
+                {t("Product Type")}
               </label>
               <select
                 id="admin-product-type"
@@ -1022,7 +1023,7 @@ async function AdminContent({
                 defaultValue={productTypeFilter}
                 className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
               >
-                <option value="all">All Types</option>
+                <option value="all">{t("All Types")}</option>
                 {productTypes.map((type) => (
                   <option key={type.slug} value={type.slug}>
                     {type.label}
@@ -1035,7 +1036,7 @@ async function AdminContent({
                 htmlFor="admin-product-archive"
                 className="mb-2 block text-sm font-semibold text-slate-700"
               >
-                Archive Status
+                {t("Archive Status")}
               </label>
               <select
                 id="admin-product-archive"
@@ -1043,9 +1044,9 @@ async function AdminContent({
                 defaultValue={archivedFilter}
                 className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
               >
-                <option value="all">All Products</option>
-                <option value="active">Not Archived</option>
-                <option value="archived">Archived</option>
+                <option value="all">{t("All Products")}</option>
+                <option value="active">{t("Not Archived")}</option>
+                <option value="archived">{t("Archived")}</option>
               </select>
             </div>
             <div>
@@ -1053,7 +1054,7 @@ async function AdminContent({
                 htmlFor="admin-product-publication"
                 className="mb-2 block text-sm font-semibold text-slate-700"
               >
-                Publication Status
+                {t("Publication Status")}
               </label>
               <select
                 id="admin-product-publication"
@@ -1061,29 +1062,29 @@ async function AdminContent({
                 defaultValue={publicationFilter}
                 className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
               >
-                <option value="all">All Statuses</option>
-                <option value="published">Published</option>
-                <option value="draft">Draft</option>
+                <option value="all">{t("All Statuses")}</option>
+                <option value="published">{t("Published")}</option>
+                <option value="draft">{t("Draft")}</option>
               </select>
             </div>
             <button
               type="submit"
               className="min-h-11 rounded-xl bg-emerald-800 px-5 text-sm font-semibold text-white transition hover:bg-emerald-900"
             >
-              Apply Filters
+              {t("Apply Filters")}
             </button>
             {hasProductFilters && (
               <Link
                 href="/admin/products#product-catalog"
                 className="min-h-11 content-center text-sm font-semibold text-emerald-800 underline underline-offset-2 sm:col-span-full"
               >
-                Clear Filters
+                {t("Clear Filters")}
               </Link>
             )}
           </form>
 
           <p aria-live="polite" className="mt-4 text-sm text-slate-600">
-            Showing {filteredProducts.length} products · {products.length} total
+            {t("Showing {shown} products · {total} total").replace("{shown}", String(filteredProducts.length)).replace("{total}", String(products.length))}
           </p>
 
           <div className="mt-6 grid gap-8">
@@ -1540,9 +1541,9 @@ async function AdminContent({
 
         <section className="mt-7 rounded-2xl border border-slate-200/80 bg-white shadow-sm">
           <details className="group">
-          <summary className="cursor-pointer list-none px-5 pt-5 text-xl font-bold text-emerald-800 sm:px-6 sm:pt-6">Deleted Affiliate Links</summary>
+          <summary className="cursor-pointer list-none px-5 pt-5 text-xl font-bold text-emerald-800 sm:px-6 sm:pt-6">{t("Deleted Affiliate Links")}</summary>
           <div className="px-5 pt-2 sm:px-6">
-            <h2 className="sr-only">Deleted Affiliate Links</h2>
+            <h2 className="sr-only">{t("Deleted Affiliate Links")}</h2>
             <p className="mt-1 text-sm text-slate-600">{deletedLinks.length} deleted links · Restoring keeps the previous active/inactive state.</p>
           </div>
           {deletedLinks.length === 0 ? (
