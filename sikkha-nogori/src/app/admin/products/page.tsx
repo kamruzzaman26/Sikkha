@@ -1099,6 +1099,32 @@ async function AdminContent({
                       : `No ${title} have been added yet.`}
                   </p>
                 ) : (
+                  <div className="mt-3 grid min-w-0 gap-3 md:hidden">
+                    {entries.map((product) => {
+                      const categoryLabel = product.category || (primaryByProduct.get(product.id) ? categoryById.get(primaryByProduct.get(product.id)!)?.name : null) || "Uncategorized";
+                      const affiliateLink = links.find((link) => link.product_id === product.id);
+                      return (
+                        <article key={product.id} className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                          <div className="flex min-w-0 gap-3">
+                            {product.image_url ? <Image src={product.image_url} alt="" width={52} height={70} unoptimized className="h-[70px] w-[52px] shrink-0 rounded-md object-cover" /> : <div className="flex h-[70px] w-[52px] shrink-0 items-center justify-center rounded-md bg-slate-100 text-[9px] text-slate-500">No image</div>}
+                            <div className="min-w-0 flex-1">
+                              <h4 className="line-clamp-2 text-sm font-semibold text-slate-900">{product.title}</h4>
+                              <p className="mt-1 truncate text-xs text-slate-500">{[product.author, product.publisher].filter(Boolean).join(" · ") || "—"}</p>
+                              <p className="mt-1 truncate text-xs text-slate-600">{categoryLabel}</p>
+                              <p className="mt-1 text-sm font-bold text-slate-900">{product.price != null ? `৳${Number(product.price).toLocaleString("en-BD")}` : "—"}</p>
+                            </div>
+                          </div>
+                          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                            <AdminProductEditDialog title={product.title} language={language}>
+                              <ProductForm product={product} idPrefix={`mobile-product-${product.id}`} language={language} productTypes={productTypes} courseAffiliateFields={product.product_type === "course" && product.commerce_mode === "affiliate"} courseAffiliateLink={courseAffiliateByProduct.get(product.id) ?? null} categoryOptions={categoryOptions} selectedCategoryIds={selectedByProduct.get(product.id) ?? []} primaryCategoryId={primaryByProduct.get(product.id) ?? ""} entityOptions={entityOptions} selectedEntityIds={{ authors: selectedEntitiesByProduct.authors.get(product.id) ?? [], publishers: selectedEntitiesByProduct.publishers.get(product.id) ?? [], brands: selectedEntitiesByProduct.brands.get(product.id) ?? [], creators: selectedEntitiesByProduct.creators.get(product.id) ?? [] }} primaryEntityIds={{ authors: primaryEntitiesByProduct.authors.get(product.id) ?? "", publishers: primaryEntitiesByProduct.publishers.get(product.id) ?? "", brands: primaryEntitiesByProduct.brands.get(product.id) ?? "", creators: primaryEntitiesByProduct.creators.get(product.id) ?? "" }} />
+                              {product.commerce_mode === "affiliate" && <section className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4"><h3 className="text-sm font-bold">Affiliate link</h3><form action={saveAffiliateLink} className="mt-3 grid gap-3">{affiliateLink && <input type="hidden" name="id" value={affiliateLink.id} />}<input type="hidden" name="productId" value={product.id} /><label className="grid gap-1 text-xs font-semibold">Partner<select name="partner" required defaultValue={affiliateLink?.partner ?? "rokomari"} className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm">{Object.entries(partnerNames).map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select></label><label className="grid gap-1 text-xs font-semibold">Affiliate URL (HTTPS)<input name="url" type="url" required maxLength={2048} defaultValue={affiliateLink?.url ?? ""} className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm" /></label><button type="submit" className="min-h-10 rounded-lg bg-emerald-800 px-3 text-sm font-semibold text-white">Save affiliate link</button></form></section>}
+                            </AdminProductEditDialog>
+                            <form action={setProductArchiveStatus} className="shrink-0"><input type="hidden" name="id" value={product.id} /><input type="hidden" name="archive" value={product.archived_at ? "false" : "true"} /><AdminSubmitButton pendingLabel={product.archived_at ? "Restoring…" : "Archiving…"} className="h-8 rounded-lg border border-slate-300 bg-white px-3 text-[11px] font-semibold text-slate-700">{product.archived_at ? "Restore" : "Archive"}</AdminSubmitButton></form>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
                   <div className="mt-3 hidden min-w-0 overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
                     <table className="w-full min-w-[760px] table-fixed text-left text-sm">
                       <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
