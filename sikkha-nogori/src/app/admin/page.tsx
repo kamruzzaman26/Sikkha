@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isNoActiveSessionError } from "@/lib/supabase/auth-errors";
 
 async function AdminEntry({
   searchParams,
@@ -13,7 +14,9 @@ async function AdminEntry({
     error: userError,
   } = await supabase.auth.getUser();
 
-  if (userError) throw new Error("Unable to verify the signed-in user.", { cause: userError });
+  if (userError && !isNoActiveSessionError(userError)) {
+    throw new Error("Unable to verify the signed-in user.", { cause: userError });
+  }
   if (!user) return redirect("/admin/login");
 
   const [reports, products, legacyAdmin] = await Promise.all([

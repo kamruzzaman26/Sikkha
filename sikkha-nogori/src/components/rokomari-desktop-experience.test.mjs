@@ -85,6 +85,18 @@ test("Next.js 16 request-time homepage data stays behind connection and Suspense
   assert.ok(products.includes("<Suspense"));
 });
 
+test("book results defer catalog and best-seller queries until request time", async () => {
+  const booksPage = await read("app/books/page.tsx");
+  const bookResultsStart = booksPage.indexOf("async function BookResults");
+  const bookResultsEnd = booksPage.indexOf("\nfunction ", bookResultsStart + 1);
+  const bookResults = booksPage.slice(bookResultsStart, bookResultsEnd);
+  assert.ok(booksPage.includes('import { connection } from "next/server"'));
+  assert.ok(bookResults.includes("await connection()"));
+  assert.ok(bookResults.indexOf("await connection()") < bookResults.indexOf("getPublishedBooks("));
+  assert.ok(booksPage.includes("<BookResults searchParams={searchParams} />"));
+  assert.ok(booksPage.includes("<Suspense"));
+});
+
 
 test("card rating rows are omitted until real review counts exist", async () => {
   const ratings = await read("components/rating-stars.tsx");
