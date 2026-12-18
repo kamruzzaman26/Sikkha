@@ -78,7 +78,7 @@ test("products page uses Bengali-default cookie language without changing admin 
 
 test("course import heading and info card avoid sticky-header and warning styling regressions", async () => {
   const page = await read("app/admin/courses/page.tsx");
-  assert.match(page, /<h2 className="scroll-mt-24 font-bold">Bulk Course Import<\\/h2>/);
+  assert.ok(page.includes('<h2 className="scroll-mt-24 font-bold">Bulk Course Import</h2>'));
   assert.ok(!page.includes("bg-amber-50"));
 });
 
