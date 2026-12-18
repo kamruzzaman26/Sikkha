@@ -11,6 +11,7 @@ import { AdminSubmitButton } from "@/components/admin-submit-button";
 import { AdminIcon } from "@/components/admin-icons";
 import { AdminProductEditDialog } from "@/components/admin-product-edit-dialog";
 import { AdminProductsLanguageToggle } from "@/components/admin-products-language-toggle";
+import { AdminCopyLinkButton } from "@/components/admin-copy-link-button";
 import type { AdminProductsLanguage } from "@/lib/admin-products-copy";
 import {
   logoutAdmin,
@@ -1421,17 +1422,9 @@ async function AdminContent({
                             {partnerName ?? "No partner"}
                           </span>
                           {link.url.startsWith("https://") ? (
-                            <a
-                              href={link.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="min-w-0 max-w-full truncate font-mono text-xs text-brand-700 hover:underline"
-                            >
-                              {link.url}
-                            </a>
-                          ) : (
-                            <span className="min-w-0 max-w-full truncate font-mono text-xs">{link.url}</span>
-                          )}
+                            <a href={link.url} target="_blank" rel="noopener noreferrer" className="min-w-0 max-w-full truncate font-mono text-xs text-emerald-800 hover:underline">{link.url}</a>
+                          ) : <span className="min-w-0 max-w-full truncate font-mono text-xs">{link.url}</span>}
+                          <AdminCopyLinkButton url={link.url} language={language} />
                         </div>
                       </div>
                       <span
