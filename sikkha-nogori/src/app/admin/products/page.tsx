@@ -1569,7 +1569,6 @@ async function AdminContent({
               })}
             </ul>
           )}
-          </div>
         </details>
         </section>
       </div>
