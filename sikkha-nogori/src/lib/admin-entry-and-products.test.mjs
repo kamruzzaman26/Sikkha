@@ -53,3 +53,63 @@ test("admin navigation and affiliate mutations target the products route with pe
   assert.ok(actions.includes('export async function saveAffiliateLink(formData: FormData) {\n  const { supabase } = await requirePermission("manage_products");'));
   assert.ok(actions.includes('redirect(`/admin/products?status=${status}`)'));
 });
+
+
+test("products page uses Bengali-default cookie language without changing admin entry redirects", async () => {
+  const page = await read("app/admin/products/page.tsx");
+  const toggle = await read("components/admin-products-language-toggle.tsx");
+  const copy = await read("lib/admin-products-copy.ts");
+  assert.ok(page.includes("<Suspense"));
+  assert.ok(page.includes("await connection();"));
+  assert.ok(page.includes("await cookies();"));
+  assert.ok(page.includes('?.value === "en" ? "en" : "bn"'));
+  assert.ok(page.includes("lang={language}"));
+  assert.ok(toggle.includes('role="group"'));
+  assert.ok(toggle.includes("aria-pressed"));
+  assert.ok(toggle.includes("if (nextLanguage === language) return;"));
+  assert.ok(toggle.includes("admin-products-language="));
+  const entries = [...copy.matchAll(/"([^"]+)": \{ bn: "([^"]*)", en: "([^"]*)" \}/g)];
+  assert.ok(entries.length > 0);
+  assert.ok(entries.every((entry) => entry[2] && entry[3]));
+});
+
+test("bulk import guards file edge cases, uses three separate activity states, and localizes summary", async () => {
+  const importer = await read("components/admin-book-import.tsx");
+  assert.ok(importer.includes("if (busy || !file) return;"));
+  assert.ok(importer.includes('file.name.includes(".")'));
+  assert.ok(importer.includes("const file = event.dataTransfer.files[0]; if (!file) return;"));
+  assert.ok(importer.includes("if (busy) return; setDragging(true);"));
+  assert.ok(importer.includes("setCsvText(\"\"); setRows([]); setReport(null); setError(\"\");"));
+  assert.ok(importer.includes("event.currentTarget.value = \"\";"));
+  assert.ok(importer.includes("disabled={busy || !csvText}"));
+  assert.ok(importer.includes("loadingFile ? t(\"Loading file…\") : validating ? t(\"Validating…\")"));
+  assert.ok(importer.includes('items.join(" · ")'));
+  assert.ok(importer.includes("Needs correction"));
+  assert.ok(importer.includes("<details"));
+  assert.ok(importer.includes("product_name"));
+  assert.ok(importer.includes("image_url"));
+  assert.ok(importer.includes("sales_type"));
+  assert.ok(importer.includes("book_name"));
+});
+
+test("mobile product cards use unique form prefixes and deleted affiliate links stay collapsed", async () => {
+  const page = await read("app/admin/products/page.tsx");
+  assert.ok(page.includes("mobile-product-\u0024{product.id}"));
+  assert.match(page, /<details className="group">[\s\S]*Deleted Affiliate Links/);
+  assert.ok(page.includes('action={setProductArchiveStatus}'));
+  assert.ok(page.includes('action={saveAffiliateLink}'));
+  assert.ok(page.includes('action={saveProduct}'));
+  assert.ok(page.includes('action={setAffiliateLinkStatus}'));
+  assert.ok(page.includes('action={softDeleteAffiliateLink}'));
+  assert.ok(page.includes('action={restoreAffiliateLink}'));
+});
+
+test("copy link feedback is accessible and timer is cleaned up", async () => {
+  const copy = await read("components/admin-copy-link-button.tsx");
+  assert.ok(copy.includes("truncate"));
+  assert.ok(copy.includes("aria-live=\"polite\""));
+  assert.ok(copy.includes("Copied"));
+  assert.ok(copy.includes("কপি হয়েছে"));
+  assert.ok(copy.includes("clearTimeout(timer.current)"));
+  assert.ok(copy.includes("}, 2000)"));
+});
