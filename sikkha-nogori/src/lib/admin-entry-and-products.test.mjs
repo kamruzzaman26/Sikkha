@@ -29,7 +29,7 @@ test("products route retains permission and Suspense boundaries with a compact h
   const page = await read("app/admin/products/page.tsx");
   assert.ok(page.includes('requirePermission("manage_products")'));
   assert.ok(page.includes("<Suspense"));
-  assert.ok(page.includes('overflow-x-auto rounded-xl border border-slate-200 bg-white'));
+  assert.ok(page.includes('hidden min-w-0 overflow-x-auto rounded-xl border border-slate-200 bg-white md:block'));
   assert.ok(page.includes("min-w-[760px] table-fixed"));
   assert.ok(page.includes("AdminProductEditDialog"));
   assert.ok(!page.includes('break-all font-mono text-xs text-slate-500">{product.slug}</p>'));
@@ -71,6 +71,9 @@ test("products page uses Bengali-default cookie language without changing admin 
   const entries = [...copy.matchAll(/"([^"]+)": \{ bn: "([^"]*)", en: "([^"]*)" \}/g)];
   assert.ok(entries.length > 0);
   assert.ok(entries.every((entry) => entry[2] && entry[3]));
+  const confirmation = entries.find((entry) => entry[1] === "Confirm import of {count} validated products?");
+  assert.ok(confirmation);
+  assert.ok(confirmation[2].includes("{count}") && confirmation[3].includes("{count}"));
 });
 
 test("bulk import guards file edge cases, uses three separate activity states, and localizes summary", async () => {
@@ -85,6 +88,8 @@ test("bulk import guards file edge cases, uses three separate activity states, a
   assert.ok(importer.includes("loadingFile ? t(\"Loading file…\") : validating ? t(\"Validating…\")"));
   assert.ok(importer.includes('items.join(" · ")'));
   assert.ok(importer.includes("Needs correction"));
+  assert.ok(importer.includes('items.join(" · ")'));
+  assert.ok(importer.includes("Confirm import of {count} validated products?"));
   assert.ok(importer.includes("<details"));
   assert.ok(importer.includes("product_name"));
   assert.ok(importer.includes("image_url"));
