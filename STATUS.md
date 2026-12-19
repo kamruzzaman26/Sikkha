@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-19 (Bangladesh time, UTC+06:00)  
 **Scope:** Read-only GitHub, Supabase, source, and deployment metadata review.  
-**Safety:** This branch adds documentation only. No application code, SQL, migration, Supabase data/RLS, Vercel setting, or production change is included.
+**Safety:** This branch adds documentation only. No application code, SQL, migration, Supabase data/RLS, Vercel setting, or production change is included. The 11 PRs listed below are the pre-existing open feature/work PRs; this documentation PR (#61) is excluded from that 11-item audit list.
 
 ## 1. GitHub baseline
 
@@ -11,7 +11,7 @@
 - This is PR #58's merged commit (`feat(home): render homepage builder hero title and text (#58)`). Confirmed: yes, PR #58 is present at the current main tip.
 - PR #58 is merged; the 11 open PRs below are separate branches.
 
-## 2. Current open PRs (11)
+## 2. Pre-existing open PRs audited (11; excludes this docs-only PR #61)
 
 Recommendations are review guidance only. No PR has been closed, merged, or modified by this status sync.
 
