@@ -22,6 +22,7 @@ export type CatalogProduct = {
   author: string | null;
   publisher: string | null;
   image_url: string | null;
+  image_path: string | null;
   commerce_mode: "affiliate" | "direct" | null;
   created_at: string;
   /** true/false only for in-house items with tracked stock; absent otherwise. */
@@ -102,7 +103,7 @@ export type BookSort =
 
 const bookPageSize = 24;
 const catalogProductSelection =
-  "id, title, slug, description, price, list_price, edition, isbn, page_count, language, country, weight_kg, product_type, category, author, publisher, image_url, commerce_mode, archived_at, created_at";
+  "id, title, slug, description, price, list_price, edition, isbn, page_count, language, country, weight_kg, product_type, category, author, publisher, image_url, image_path, commerce_mode, archived_at, created_at";
 
 export type PublishedBookPage = {
   products: CatalogProduct[];
