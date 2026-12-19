@@ -24,6 +24,17 @@ test("homepage book tiers exclude deal and arrival slugs from the remaining grid
   assert.match(home, /!dealSlugs\.has\(book\.slug\) && !arrivalSlugs\.has\(book\.slug\)/);
 });
 
+test("homepage hero settings only add markup when either field has content", async () => {
+  const home = await read("components/home-content.tsx");
+  assert.match(home, /hero_title\?: string; hero_text\?: string/);
+  assert.match(home, /typeof config\.hero_title === "string" \? config\.hero_title\.trim\(\) : ""/);
+  assert.match(home, /typeof config\.hero_text === "string" \? config\.hero_text\.trim\(\) : ""/);
+  assert.match(home, /\{\(heroTitle \|\| heroText\) && \(\s*<section[\s\S]*?<\/section>\s*\)\}/);
+  assert.match(home, /<h1[^>]*>\{heroTitle\}<\/h1>/);
+  assert.match(home, /<p[^>]*>\{heroText\}<\/p>/);
+  assert.doesNotMatch(home, /dangerouslySetInnerHTML/);
+});
+
 test("curated product ids are excluded from the separate featured products rail", async () => {
   const home = await read("components/home-content.tsx");
   const merch = await read("components/home-merchandising.tsx");
