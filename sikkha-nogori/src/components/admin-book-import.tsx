@@ -51,7 +51,7 @@ export function AdminBookImport({ language = "bn" }: { language?: AdminProductsL
     setCsvText(""); setRows([]); setReport(null); setError(""); setSelectedFile(null);
     if (file.size === 0) { setError(bn ? "ফাইলটি খালি। একটি CSV বা XLSX ফাইল নির্বাচন করুন।" : "The file is empty. Choose a CSV or XLSX file."); return; }
     if (file.size > MAX_BOOK_IMPORT_BYTES) { setError(bn ? "ফাইলের আকার 512 KB-এর বেশি হতে পারবে না।" : "The file must not exceed 512 KB."); return; }
-    if (!file.name.includes(".")) { setError(bn ? "ফাইলের নামের শেষে .csv অথবা .xlsx থাকতে হবে।" : "The filename must end in .csv or .xlsx."); return; }
+    if (!file.name.includes(".")) { setError(bn ? "ফাইলের নামের শেষে .csv, .xlsx অথবা .json থাকতে হবে।" : "The filename must end in .csv, .xlsx, or .json."); return; }
     const extension = file.name.split(".").pop()?.toLowerCase();
     if (extension !== "csv" && extension !== "xlsx" && extension !== "json") { setError(bn ? "শুধু .csv, .xlsx অথবা .json ফাইল গ্রহণযোগ্য।" : "Only .csv, .xlsx, or .json files are accepted."); return; }
     setLoadingFile(true);
@@ -63,8 +63,9 @@ export function AdminBookImport({ language = "bn" }: { language?: AdminProductsL
           : jsonCatalogToCsv(await file.text(), language);
       if (!text.trim()) throw new Error("empty");
       setSelectedFile(file); setCsvText(text);
-    } catch {
-      setError(bn ? "ফাইলটি পড়া যায়নি। CSV/XLSX ফাইল যাচাই করে আবার চেষ্টা করুন।" : "Could not read the file. Check the CSV/XLSX file and try again.");
+    } catch (cause) {
+      const jsonError = extension === "json" && cause instanceof Error ? cause.message : "";
+      setError(jsonError || (bn ? "ফাইলটি পড়া যায়নি। CSV/XLSX/JSON ফাইল যাচাই করে আবার চেষ্টা করুন।" : "Could not read the file. Check the CSV/XLSX/JSON file and try again."));
     } finally { setLoadingFile(false); }
   }
 
@@ -107,7 +108,7 @@ export function AdminBookImport({ language = "bn" }: { language?: AdminProductsL
     <details className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3"><summary className="cursor-pointer text-sm font-semibold text-emerald-800">{t("Import rules & required columns")}</summary>
       <ul className="mt-3 list-inside list-disc space-y-2 text-sm leading-6 text-slate-700">
         <li>{bn ? "প্রয়োজনীয় কলাম:" : "Required columns:"} <code className="rounded bg-white px-1.5 py-0.5">product_name</code>, <code className="rounded bg-white px-1.5 py-0.5">image_url</code>, <code className="rounded bg-white px-1.5 py-0.5">sales_type</code>।</li>
-        <li>{bn ? "পুরোনো ফাইলের" : "Legacy files may use"} <code className="rounded bg-white px-1.5 py-0.5">book_name</code> {bn ? "কলামও সমর্থিত।" : "instead of product_name."}</li>
+        <li>{bn ? "পুরোনো ফাইলের" : "Legacy files may use"} <code className="rounded bg-white px-1.5 py-0.5">book_name</code> {bn ? "কলামও সমর্থিত। JSON array অথবা products/items array-ও গ্রহণযোগ্য; bookName, productName, product_name, book_title ও title alias সমর্থিত।" : "instead of product_name. JSON arrays and products/items wrappers are supported with bookName, productName, product_name, book_title, and title aliases."}</li>
         <li>{bn ? "Affiliate পণ্যে অনুমোদিত HTTPS partner URL আবশ্যক।" : "Affiliate products require an approved HTTPS partner URL."} <code className="rounded bg-white px-1.5 py-0.5">affiliate_url</code></li>
         <li>{bn ? "Bestseller flag শুধু draft curated তালিকায় যোগ করে; বিক্রির র‍্যাঙ্কিং যাচাই করে না।" : "The bestseller flag adds to a draft curated list; it does not verify sales rankings."} <code className="rounded bg-white px-1.5 py-0.5">bestseller</code></li>
         <li>{bn ? "ক্যাটাগরি আগে থেকেই Catalog Entities-এ থাকতে হবে; নতুন পণ্য unpublished draft হবে।" : "Categories must already exist in Catalog Entities; imported products remain unpublished drafts."}</li>
