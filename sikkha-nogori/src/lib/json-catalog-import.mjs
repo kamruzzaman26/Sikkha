@@ -22,7 +22,7 @@ export function jsonCatalogToCsv(source, language = "bn") {
     parsed = JSON.parse(source);
   } catch {
     throw new Error(message(language,
-      "JSON ফাইলটি সঠিক format-এ নেই। বৈধ JSON দিয়ে আবার চেষ্টা করুন。",
+      "JSON ফাইলটি সঠিক format-এ নেই। বৈধ JSON দিয়ে আবার চেষ্টা করুন।",
       "The JSON file is malformed. Check the JSON syntax and try again.",
     ));
   }
@@ -35,19 +35,19 @@ export function jsonCatalogToCsv(source, language = "bn") {
 
   if (!Array.isArray(records)) {
     throw new Error(message(language,
-      "JSON ফাইলে একটি array অথবা products/items array থাকতে হবে。",
+      "JSON ফাইলে একটি array অথবা products/items array থাকতে হবে।",
       "JSON must be an array or an object containing a products/items array.",
     ));
   }
   if (records.length === 0) {
     throw new Error(message(language,
-      "JSON অ্যারেতে কোনো প্রোডাক্ট নেই। অন্তত একটি প্রোডাক্ট যোগ করুন。",
+      "JSON অ্যারেতে কোনো প্রোডাক্ট নেই। অন্তত একটি প্রোডাক্ট যোগ করুন।",
       "The JSON array is empty. Add at least one product.",
     ));
   }
   if (records.length > MAX_BOOK_IMPORT_ROWS) {
     throw new Error(message(language,
-      `একবারে সর্বোচ্চ ${MAX_BOOK_IMPORT_ROWS}টি প্রোডাক্টের JSON ইমপোর্ট করা যাবে。`,
+      `একবারে সর্বোচ্চ ${MAX_BOOK_IMPORT_ROWS}টি প্রোডাক্টের JSON ইমপোর্ট করা যাবে।`,
       `JSON imports are limited to ${MAX_BOOK_IMPORT_ROWS} products at a time.`,
     ));
   }
@@ -61,7 +61,7 @@ export function jsonCatalogToCsv(source, language = "bn") {
   const rows = records.map((record, index) => {
     if (typeof record !== "object" || record === null || Array.isArray(record)) {
       throw new Error(message(language,
-        `JSON-এর ${index + 1} নম্বর row একটি object হতে হবে。`,
+        `JSON-এর ${index + 1} নম্বর row একটি object হতে হবে।`,
         `JSON row ${index + 1} must be an object.`,
       ));
     }
