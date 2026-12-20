@@ -5,6 +5,7 @@ import { confirmBookImport, previewBookImport } from "@/app/admin/import-actions
 import { MAX_BOOK_IMPORT_BYTES } from "@/lib/book-import-limits.mjs";
 import type { BookImportActionResult, BookImportRowResult } from "@/lib/book-import-types";
 import { xlsxToCsv } from "@/lib/xlsx-to-csv.mjs";
+import { jsonCatalogToCsv } from "@/lib/json-catalog-import.mjs";
 import type { AdminProductsLanguage } from "@/lib/admin-products-copy";
 import { adminProductsText } from "@/lib/admin-products-copy";
 
@@ -48,18 +49,30 @@ export function AdminBookImport({ language = "bn" }: { language?: AdminProductsL
   async function prepareFile(file?: File) {
     if (busy || !file) return;
     setCsvText(""); setRows([]); setReport(null); setError(""); setSelectedFile(null);
-    if (file.size === 0) { setError(bn ? "ফাইলটি খালি। একটি CSV বা XLSX ফাইল নির্বাচন করুন।" : "The file is empty. Choose a CSV or XLSX file."); return; }
+    if (file.size === 0) { setError(bn ? "ফাইলটি খালি। একটি CSV, XLSX বা JSON ফাইল নির্বাচন করুন।" : "The file is empty. Choose a CSV, XLSX, or JSON file."); return; }
     if (file.size > MAX_BOOK_IMPORT_BYTES) { setError(bn ? "ফাইলের আকার 512 KB-এর বেশি হতে পারবে না।" : "The file must not exceed 512 KB."); return; }
-    if (!file.name.includes(".")) { setError(bn ? "ফাইলের নামের শেষে .csv অথবা .xlsx থাকতে হবে।" : "The filename must end in .csv or .xlsx."); return; }
+    if (!file.name.includes(".")) { setError(bn ? "ফাইলের নামের শেষে .csv, .xlsx অথবা .json থাকতে হবে।" : "The filename must end in .csv, .xlsx, or .json."); return; }
     const extension = file.name.split(".").pop()?.toLowerCase();
-    if (extension !== "csv" && extension !== "xlsx") { setError(bn ? "শুধু .csv অথবা .xlsx ফাইল গ্রহণযোগ্য।" : "Only .csv or .xlsx files are accepted."); return; }
+    if (extension !== "csv" && extension !== "xlsx" && extension !== "json") { setError(bn ? "শুধু .csv, .xlsx অথবা .json ফাইল গ্রহণযোগ্য।" : "Only .csv, .xlsx, or .json files are accepted."); return; }
     setLoadingFile(true);
     try {
-      const text = extension === "csv" ? await file.text() : await xlsxToCsv(await file.arrayBuffer());
-      if (!text.trim()) throw new Error("empty");
+      const text = extension === "csv"
+        ? await file.text()
+        : extension === "xlsx"
+          ? await xlsxToCsv(await file.arrayBuffer())
+          : jsonCatalogToCsv(await file.text(), language);
+      if (extension === "json" && new TextEncoder().encode(text).length > MAX_BOOK_IMPORT_BYTES) {
+        setError(bn ? "JSON থেকে তৈরি CSV-এর আকার 512 KB-এর বেশি। ছোট JSON ফাইল দিয়ে আবার চেষ্টা করুন।" : "The CSV generated from this JSON exceeds 512 KB. Use a smaller JSON file and try again.");
+        return;
+      }
+      if (!text.trim()) {
+        setError(bn ? "ফাইলটি খালি বা পড়ার উপযোগী নয়। CSV/XLSX/JSON ফাইল যাচাই করুন।" : "The file is empty or unreadable. Check the CSV/XLSX/JSON file.");
+        return;
+      }
       setSelectedFile(file); setCsvText(text);
-    } catch {
-      setError(bn ? "ফাইলটি পড়া যায়নি। CSV/XLSX ফাইল যাচাই করে আবার চেষ্টা করুন।" : "Could not read the file. Check the CSV/XLSX file and try again.");
+    } catch (cause) {
+      const jsonError = extension === "json" && cause instanceof Error && cause.name === "JsonCatalogImportError" ? cause.message : "";
+      setError(jsonError || (bn ? "ফাইলটি পড়া যায়নি। CSV/XLSX/JSON ফাইল যাচাই করে আবার চেষ্টা করুন।" : "Could not read the file. Check the CSV/XLSX/JSON file and try again."));
     } finally { setLoadingFile(false); }
   }
 
@@ -97,23 +110,23 @@ export function AdminBookImport({ language = "bn" }: { language?: AdminProductsL
   }
 
   return <section aria-labelledby="book-import-heading" className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-    <h2 id="book-import-heading" className="scroll-mt-24 text-xl font-bold text-slate-900">{t("Bulk Import Products (CSV / XLSX)")}</h2>
+    <h2 id="book-import-heading" className="scroll-mt-24 text-xl font-bold text-slate-900">{bn ? "বাল্ক প্রোডাক্ট ইমপোর্ট (CSV / XLSX / JSON)" : "Bulk Import Products (CSV / XLSX / JSON)"}</h2>
     <p className="mt-1 text-sm text-slate-600">{bn ? "সর্বোচ্চ 512 KB · একবারে সর্বোচ্চ 500টি সারি" : "Maximum 512 KB · Up to 500 rows per import"}</p>
     <details className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3"><summary className="cursor-pointer text-sm font-semibold text-emerald-800">{t("Import rules & required columns")}</summary>
       <ul className="mt-3 list-inside list-disc space-y-2 text-sm leading-6 text-slate-700">
         <li>{bn ? "প্রয়োজনীয় কলাম:" : "Required columns:"} <code className="rounded bg-white px-1.5 py-0.5">product_name</code>, <code className="rounded bg-white px-1.5 py-0.5">image_url</code>, <code className="rounded bg-white px-1.5 py-0.5">sales_type</code>।</li>
-        <li>{bn ? "পুরোনো ফাইলের" : "Legacy files may use"} <code className="rounded bg-white px-1.5 py-0.5">book_name</code> {bn ? "কলামও সমর্থিত।" : "instead of product_name."}</li>
-        <li>{bn ? "Affiliate পণ্যে অনুমোদিত HTTPS partner URL আবশ্যক।" : "Affiliate products require an approved HTTPS partner URL."} <code className="rounded bg-white px-1.5 py-0.5">affiliate_url</code></li>
+        <li>{bn ? "একই JSON ফাইলে Direct Sale ও Affiliate—দুই ধরনের পণ্য রাখা যাবে। Direct Sale-এর জন্য" : "A single JSON file may contain both Direct Sale and Affiliate products. For Direct Sale use"} <code className="rounded bg-white px-1.5 py-0.5">sales_type=direct</code> {bn ? "ও" : "and"} <code className="rounded bg-white px-1.5 py-0.5">affiliate_url</code> {bn ? "ফাঁকা রাখুন; Affiliate-এর জন্য" : "empty; for Affiliate use"} <code className="rounded bg-white px-1.5 py-0.5">sales_type=affiliate</code> {bn ? "ও অনুমোদিত HTTPS partner URL দিন।" : "with an approved HTTPS partner URL."}</li>
+        <li>{bn ? "পুরোনো" : "Legacy"} <code className="rounded bg-white px-1.5 py-0.5">book_name</code>, <code className="rounded bg-white px-1.5 py-0.5">affiliate_url</code>, <code className="rounded bg-white px-1.5 py-0.5">image_url</code> {bn ? "JSON রেকর্ডও সমর্থিত; JSON array অথবা products/items wrapper ব্যবহার করা যাবে।" : "JSON records remain supported; use a JSON array or products/items wrapper."} <code className="rounded bg-white px-1.5 py-0.5">author_names</code>, <code className="rounded bg-white px-1.5 py-0.5">instructor_names</code> {bn ? "ও" : "and"} <code className="rounded bg-white px-1.5 py-0.5">category_paths</code> {bn ? "অ্যারে দিলে | দিয়ে যুক্ত হবে।" : "arrays are joined with |."}</li>
         <li>{bn ? "Bestseller flag শুধু draft curated তালিকায় যোগ করে; বিক্রির র‍্যাঙ্কিং যাচাই করে না।" : "The bestseller flag adds to a draft curated list; it does not verify sales rankings."} <code className="rounded bg-white px-1.5 py-0.5">bestseller</code></li>
-        <li>{bn ? "ক্যাটাগরি আগে থেকেই Catalog Entities-এ থাকতে হবে; নতুন পণ্য unpublished draft হবে।" : "Categories must already exist in Catalog Entities; imported products remain unpublished drafts."}</li>
+        <li>{bn ? "ক্যাটাগরি আগে থেকেই Catalog Entities-এ থাকতে হবে; সব ইমপোর্ট করা পণ্য প্রথমে unpublished draft হিসেবে সংরক্ষিত হবে।" : "Categories must already exist in Catalog Entities; all imported products are initially saved as unpublished drafts."}</li>
       </ul>
     </details>
     <div className="mt-3"><a href="/templates/smart-catalog-import-template.csv" download className="inline-flex min-h-10 items-center rounded-lg border border-emerald-200 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">{t("Download CSV Template")}</a><p className="mt-1 text-xs text-slate-500">{t("Open in Excel or Google Sheets to save as .xlsx")}</p></div>
     <div onDragOver={handleDragOver} onDragLeave={() => setDragging(false)} onDrop={handleDrop} className={`mt-5 rounded-xl border-2 border-dashed p-5 text-center transition ${dragging && !busy ? "border-emerald-600 bg-emerald-50" : "border-slate-300 bg-slate-50"} `}>
-      <input ref={fileInputRef} id="book-import-csv" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={busy} onChange={handleFileChange} className="sr-only" />
+      <input ref={fileInputRef} id="book-import-csv" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.json,application/json" disabled={busy} onChange={handleFileChange} className="sr-only" />
       <div className="mx-auto flex size-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800"><span aria-hidden="true" className="text-xl">⇧</span></div>
       <p className="mt-2 text-sm font-semibold text-slate-800">{bn ? "ফাইল এখানে টেনে আনুন অথবা নির্বাচন করুন" : "Drop a file here or browse"}</p>
-      <p className="mt-1 text-xs text-slate-500">.csv / .xlsx · 512 KB</p>
+      <p className="mt-1 text-xs text-slate-500">.csv / .xlsx / .json · 512 KB</p>
       <button type="button" disabled={busy} onClick={() => fileInputRef.current?.click()} className="mt-3 min-h-10 rounded-lg bg-emerald-50 px-4 text-sm font-semibold text-emerald-800 disabled:opacity-50">{bn ? "ফাইল নির্বাচন" : "Choose file"}</button>
       {selectedFile && !error && <p className="mt-3 text-xs font-medium text-emerald-800" aria-live="polite">{selectedFile.name} · {(selectedFile.size / 1024).toFixed(1)} KB</p>}
       {error && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{bn ? "ফাইল বাতিল:" : "File rejected:"} {error}</p>}
