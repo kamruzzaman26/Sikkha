@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { ClickFeedback } from "@/components/click-feedback";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { SiteShell } from "@/components/site-shell";
 import { DEFAULT_DESCRIPTION, getSiteSettings, resolveSiteOrigin } from "@/lib/site-settings";
 import "@fontsource/hind-siliguri/400.css";
@@ -59,3 +59,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     </html>
   );
 }
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
