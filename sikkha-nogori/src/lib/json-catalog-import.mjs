@@ -84,7 +84,7 @@ function fieldValue(record, header, rowNumber, language) {
 export function jsonCatalogToCsv(source, language = "bn") {
   let parsed;
   try {
-    parsed = JSON.parse(source.replace(/^\\uFEFF/, ""));
+    parsed = JSON.parse(source.replace(/^\uFEFF/, ""));
   } catch {
     throw new JsonCatalogImportError(message(language,
       "JSON ফাইলটি সঠিক format-এ নেই। বৈধ JSON দিয়ে আবার চেষ্টা করুন।",

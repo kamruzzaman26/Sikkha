@@ -98,8 +98,8 @@ test("skips blank aliases and converts null or missing values to empty cells", (
 
 test("joins multi-value arrays with the parser's pipe separator, skips empty-array aliases, and rejects invalid scalar shapes", () => {
   const csv = jsonCatalogToCsv(JSON.stringify([{
-    product_name: "বই", author_names: ["লেখক ১", "", "লেখক ২"],
-    authors: ["বিকল্প লেখক"], instructor_names: ["শিক্ষক ১", "শিক্ষক ২"],
+    product_name: "বই", author_names: [], authors: ["বিকল্প লেখক"],
+    instructor_names: ["শিক্ষক ১", "শিক্ষক ২"],
     category_paths: ["Books › A", "Books › B"],
   }]));
   assert.match(csv, /"লেখক ১\|লেখক ২"/);
@@ -125,7 +125,7 @@ test("accepts JSON arrays and products/items wrapper objects", () => {
 });
 
 test("strips a leading UTF-8 BOM before parsing JSON", () => {
-  const csv = jsonCatalogToCsv('\\uFEFF[{"product_name":"BOM বই"}]');
+  const csv = jsonCatalogToCsv('\uFEFF[{"product_name":"BOM বই"}]');
   assert.match(csv, /"BOM বই"/);
 });
 
