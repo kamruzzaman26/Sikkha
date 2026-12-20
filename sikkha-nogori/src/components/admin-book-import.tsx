@@ -49,7 +49,7 @@ export function AdminBookImport({ language = "bn" }: { language?: AdminProductsL
   async function prepareFile(file?: File) {
     if (busy || !file) return;
     setCsvText(""); setRows([]); setReport(null); setError(""); setSelectedFile(null);
-    if (file.size === 0) { setError(bn ? "ফাইলটি খালি। একটি CSV বা XLSX ফাইল নির্বাচন করুন।" : "The file is empty. Choose a CSV or XLSX file."); return; }
+    if (file.size === 0) { setError(bn ? "ফাইলটি খালি। একটি CSV, XLSX বা JSON ফাইল নির্বাচন করুন।" : "The file is empty. Choose a CSV, XLSX, or JSON file."); return; }
     if (file.size > MAX_BOOK_IMPORT_BYTES) { setError(bn ? "ফাইলের আকার 512 KB-এর বেশি হতে পারবে না।" : "The file must not exceed 512 KB."); return; }
     if (!file.name.includes(".")) { setError(bn ? "ফাইলের নামের শেষে .csv, .xlsx অথবা .json থাকতে হবে।" : "The filename must end in .csv, .xlsx, or .json."); return; }
     const extension = file.name.split(".").pop()?.toLowerCase();
@@ -108,10 +108,10 @@ export function AdminBookImport({ language = "bn" }: { language?: AdminProductsL
     <details className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3"><summary className="cursor-pointer text-sm font-semibold text-emerald-800">{t("Import rules & required columns")}</summary>
       <ul className="mt-3 list-inside list-disc space-y-2 text-sm leading-6 text-slate-700">
         <li>{bn ? "প্রয়োজনীয় কলাম:" : "Required columns:"} <code className="rounded bg-white px-1.5 py-0.5">product_name</code>, <code className="rounded bg-white px-1.5 py-0.5">image_url</code>, <code className="rounded bg-white px-1.5 py-0.5">sales_type</code>।</li>
-        <li>{bn ? "পুরোনো ফাইলের" : "Legacy files may use"} <code className="rounded bg-white px-1.5 py-0.5">book_name</code> {bn ? "কলামও সমর্থিত। JSON array অথবা products/items array-ও গ্রহণযোগ্য; bookName, productName, product_name, book_title ও title alias সমর্থিত।" : "instead of product_name. JSON arrays and products/items wrappers are supported with bookName, productName, product_name, book_title, and title aliases."}</li>
-        <li>{bn ? "Affiliate পণ্যে অনুমোদিত HTTPS partner URL আবশ্যক।" : "Affiliate products require an approved HTTPS partner URL."} <code className="rounded bg-white px-1.5 py-0.5">affiliate_url</code></li>
+        <li>{bn ? "একই JSON ফাইলে Direct Sale ও Affiliate—দুই ধরনের পণ্য রাখা যাবে। Direct Sale-এর জন্য sales_type=direct এবং affiliate_url ফাঁকা রাখুন; Affiliate-এর জন্য sales_type=affiliate ও অনুমোদিত HTTPS partner URL দিন।" : "A single JSON file may contain both Direct Sale and Affiliate products. Use sales_type=direct with an empty affiliate_url for direct products; use sales_type=affiliate with an approved HTTPS partner URL for affiliate products."}</li>
+        <li>{bn ? "পুরোনো book_name, affiliate_url, image_url JSON রেকর্ডও সমর্থিত; JSON array অথবা products/items wrapper ব্যবহার করা যাবে। author_names, instructor_names ও category_paths অ্যারে দিলে | দিয়ে যুক্ত হবে।" : "Legacy book_name, affiliate_url, image_url JSON records remain supported. Use a JSON array or products/items wrapper; author_names, instructor_names, and category_paths arrays are joined with |."}</li>
         <li>{bn ? "Bestseller flag শুধু draft curated তালিকায় যোগ করে; বিক্রির র‍্যাঙ্কিং যাচাই করে না।" : "The bestseller flag adds to a draft curated list; it does not verify sales rankings."} <code className="rounded bg-white px-1.5 py-0.5">bestseller</code></li>
-        <li>{bn ? "ক্যাটাগরি আগে থেকেই Catalog Entities-এ থাকতে হবে; নতুন পণ্য unpublished draft হবে।" : "Categories must already exist in Catalog Entities; imported products remain unpublished drafts."}</li>
+        <li>{bn ? "ক্যাটাগরি আগে থেকেই Catalog Entities-এ থাকতে হবে; সব ইমপোর্ট করা পণ্য প্রথমে unpublished draft হিসেবে সংরক্ষিত হবে।" : "Categories must already exist in Catalog Entities; all imported products are initially saved as unpublished drafts."}</li>
       </ul>
     </details>
     <div className="mt-3"><a href="/templates/smart-catalog-import-template.csv" download className="inline-flex min-h-10 items-center rounded-lg border border-emerald-200 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">{t("Download CSV Template")}</a><p className="mt-1 text-xs text-slate-500">{t("Open in Excel or Google Sheets to save as .xlsx")}</p></div>
