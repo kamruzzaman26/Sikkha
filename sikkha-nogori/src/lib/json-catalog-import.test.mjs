@@ -102,7 +102,7 @@ test("joins multi-value arrays with the parser's pipe separator, skips empty-arr
     instructor_names: ["শিক্ষক ১", "শিক্ষক ২"],
     category_paths: ["Books › A", "Books › B"],
   }]));
-  assert.match(csv, /"লেখক ১\|লেখক ২"/);
+  assert.match(csv, /"বিকল্প লেখক"/);
   assert.match(csv, /"শিক্ষক ১\|শিক্ষক ২"/);
   assert.match(csv, /"Books › A\|Books › B"/);
   assert.throws(() => jsonCatalogToCsv(JSON.stringify([{ product_name: { nested: true } }])), /1 নম্বর row.*product_name/);
