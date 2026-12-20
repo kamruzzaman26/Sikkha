@@ -25,7 +25,7 @@ const slides = [
   { title: "শেখার নতুন সুযোগ", text: "বই, কোর্স ও প্রয়োজনীয় শিক্ষাসামগ্রী", cta: "কোর্স দেখুন", href: "/courses", tone: "from-slate-700 to-emerald-950" },
 ];
 
-type HomeConfig = { show_categories?: boolean; show_new_arrivals?: boolean; show_deals?: boolean; categories_title?: string; new_arrivals_title?: string; deals_title?: string };
+type HomeConfig = { hero_title?: string; hero_text?: string; show_categories?: boolean; show_new_arrivals?: boolean; show_deals?: boolean; categories_title?: string; new_arrivals_title?: string; deals_title?: string };
 type Banner = { title: string; text: string; cta: string; href: string; tone: string; active: boolean };
 type HomeCategory = { id: string; name: string; category_group: "books" | "products" | "electronics" | "courses"; sort_order: number | null };
 
@@ -209,6 +209,8 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
   const merchandisingProductIds = new Set(homepageListings.flatMap((listing) => listing.products.map((product) => product.id)));
   const unfeaturedProducts = products.filter((product) => !merchandisingProductIds.has(product.id));
   const { config } = homeSettings;
+  const heroTitle = typeof config.hero_title === "string" ? config.hero_title.trim() : "";
+  const heroText = typeof config.hero_text === "string" ? config.hero_text.trim() : "";
   const linkMap = await getActiveAffiliateLinkMap(books.filter((book) => book.commerceMode === "affiliate").map((book) => book.slug));
   const deals = books
     .map((book) => ({ book, savings: getSavings(book.price, book.listPrice) }))
@@ -233,6 +235,12 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
   return (
     <main className="relative min-h-screen w-full min-w-0 self-stretch overflow-hidden bg-[#f6f8f7] pb-24 text-slate-900">
       <div className="mx-auto w-full min-w-0 max-w-7xl px-3 pt-3 sm:px-6 sm:pt-5 lg:px-8">
+        {(heroTitle || heroText) && (
+          <section aria-label="শিক্ষা নগরী" className="mb-4 rounded-2xl bg-white px-5 py-5 shadow-sm sm:px-8 sm:py-7">
+            {heroTitle && <h1 className="text-2xl font-extrabold leading-snug text-slate-900 sm:text-3xl">{heroTitle}</h1>}
+            {heroText && <p className="mt-2 max-w-3xl text-sm leading-7 text-slate-600 sm:text-base">{heroText}</p>}
+          </section>
+        )}
         {/* Hero banners: swipe on mobile. Banner content comes from Banner Management. */}
         <section aria-label="প্রচারমূলক ব্যানার">
           <div className="-mx-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-3 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0">
