@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getPublishedCourses } from "@/lib/catalog";
 import { formatPrice } from "@/lib/books";
 import { WishlistButton } from "@/components/wishlist-button";
+import { ProductCover } from "@/components/product-cover";
 
 export const metadata: Metadata = {
   title: "অনলাইন কোর্স | শিক্ষা নগরী",
@@ -40,37 +41,51 @@ async function CourseCatalog({ category }: { category?: string }) {
     <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {courses.map((course) => (
         <li key={course.id}>
-          <article className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-emerald-300 hover:shadow-md">
+          <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-emerald-300 hover:shadow-md">
             <Link
               href={`/courses/${course.slug}`}
-              className="flex flex-1 flex-col"
+              aria-label={`${course.title} কোর্সের কভার ও বিস্তারিত`}
+              className="relative flex aspect-[3/2] w-full items-center justify-center overflow-hidden bg-slate-50 p-2"
             >
-              {course.category && (
-                <span className="text-sm font-semibold text-emerald-700">
-                  {course.category}
-                </span>
-              )}
-              <h2 className="mt-2 text-xl font-bold">{course.title}</h2>
-              <p className="mt-3 flex-1 leading-7 text-slate-600">
-                {course.description}
-              </p>
-              {course.commerce_mode === "direct" &&
-                course.price !== null && (
-                  <span className="mt-5 font-extrabold text-emerald-800">
-                    {formatPrice(course.price)}
+              <ProductCover
+                src={course.image_url ?? course.image_path}
+                title={course.title}
+                alt={`${course.title} কোর্সের কভার`}
+                className="h-full w-full max-h-full max-w-full object-contain"
+              />
+            </Link>
+            <div className="flex flex-1 flex-col p-5">
+              <Link
+                href={`/courses/${course.slug}`}
+                className="flex flex-1 flex-col"
+              >
+                {course.category && (
+                  <span className="text-sm font-semibold text-emerald-700">
+                    {course.category}
                   </span>
                 )}
-              {course.commerce_mode === "affiliate" && (
-                <span className="mt-5 text-sm font-semibold text-slate-600">
-                  বাইরের বিক্রেতার কাছে উপলভ্য
+                <h2 className="mt-2 text-xl font-bold">{course.title}</h2>
+                <p className="mt-3 flex-1 leading-7 text-slate-600">
+                  {course.description}
+                </p>
+                {course.commerce_mode === "direct" &&
+                  course.price !== null && (
+                    <span className="mt-5 font-extrabold text-emerald-800">
+                      {formatPrice(course.price)}
+                    </span>
+                  )}
+                {course.commerce_mode === "affiliate" && (
+                  <span className="mt-5 text-sm font-semibold text-slate-600">
+                    বাইরের বিক্রেতার কাছে উপলভ্য
+                  </span>
+                )}
+                <span className="mt-4 text-sm font-bold text-emerald-800">
+                  কোর্সের বিস্তারিত দেখুন →
                 </span>
-              )}
-              <span className="mt-4 text-sm font-bold text-emerald-800">
-                কোর্সের বিস্তারিত দেখুন →
-              </span>
-            </Link>
-            <div className="mt-3">
-              <WishlistButton slug={course.slug} />
+              </Link>
+              <div className="mt-3">
+                <WishlistButton slug={course.slug} />
+              </div>
             </div>
           </article>
         </li>
