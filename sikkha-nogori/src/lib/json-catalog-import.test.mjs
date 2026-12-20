@@ -92,19 +92,20 @@ test("skips blank aliases and converts null or missing values to empty cells", (
     affiliate_url: null, image_url: undefined, cost_price: null,
   }]));
   assert.match(csv, /"বৈধ নাম"/);
-  assert.match(csv, /"বৈধ নাম","book",""/);
+  assert.match(csv, /"বৈধ নাম","","",""/);
   assert.match(csv, /,"",""/);
 });
 
-test("joins multi-value arrays with the parser's pipe separator and rejects invalid scalar shapes", () => {
+test("joins multi-value arrays with the parser's pipe separator, skips empty-array aliases, and rejects invalid scalar shapes", () => {
   const csv = jsonCatalogToCsv(JSON.stringify([{
     product_name: "বই", author_names: ["লেখক ১", "", "লেখক ২"],
-    instructor_names: ["শিক্ষক ১", "শিক্ষক ২"], category_paths: ["Books › A", "Books › B"],
+    authors: ["বিকল্প লেখক"], instructor_names: ["শিক্ষক ১", "শিক্ষক ২"],
+    category_paths: ["Books › A", "Books › B"],
   }]));
   assert.match(csv, /"লেখক ১\|লেখক ২"/);
   assert.match(csv, /"শিক্ষক ১\|শিক্ষক ২"/);
   assert.match(csv, /"Books › A\|Books › B"/);
-  assert.throws(() => jsonCatalogToCsv(JSON.stringify([{ product_name: { nested: true } }])), /১ নম্বর row.*product_name/);
+  assert.throws(() => jsonCatalogToCsv(JSON.stringify([{ product_name: { nested: true } }])), /1 নম্বর row.*product_name/);
   assert.throws(() => jsonCatalogToCsv(JSON.stringify([{ selling_price: ["12"] }])), /selling_price.*scalar/);
   assert.throws(() => jsonCatalogToCsv(JSON.stringify([{ author_names: [null] }])), /author_names.*string array/);
   assert.throws(() => jsonCatalogToCsv(JSON.stringify([{ category_paths: ["A", 2] }])), /category_paths.*string array/);
@@ -121,6 +122,11 @@ test("accepts JSON arrays and products/items wrapper objects", () => {
   assert.match(jsonCatalogToCsv(JSON.stringify([{ title: "বই", imageUrl: "https://images.example.com/a.jpg" }])), /"বই"/);
   assert.match(jsonCatalogToCsv(JSON.stringify({ products: [{ productName: "বই ২" }] })), /"বই ২"/);
   assert.match(jsonCatalogToCsv(JSON.stringify({ items: [{ bookName: "বই ৩" }] })), /"বই ৩"/);
+});
+
+test("strips a leading UTF-8 BOM before parsing JSON", () => {
+  const csv = jsonCatalogToCsv('\\uFEFF[{"product_name":"BOM বই"}]');
+  assert.match(csv, /"BOM বই"/);
 });
 
 test("rejects malformed JSON, empty arrays, and invalid record shapes", () => {

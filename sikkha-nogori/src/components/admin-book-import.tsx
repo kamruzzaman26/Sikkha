@@ -61,10 +61,17 @@ export function AdminBookImport({ language = "bn" }: { language?: AdminProductsL
         : extension === "xlsx"
           ? await xlsxToCsv(await file.arrayBuffer())
           : jsonCatalogToCsv(await file.text(), language);
-      if (!text.trim()) throw new Error("empty");
+      if (extension === "json" && new TextEncoder().encode(text).length > MAX_BOOK_IMPORT_BYTES) {
+        setError(bn ? "JSON থেকে তৈরি CSV-এর আকার 512 KB-এর বেশি। ছোট JSON ফাইল দিয়ে আবার চেষ্টা করুন।" : "The CSV generated from this JSON exceeds 512 KB. Use a smaller JSON file and try again.");
+        return;
+      }
+      if (!text.trim()) {
+        setError(bn ? "ফাইলটি খালি বা পড়ার উপযোগী নয়। CSV/XLSX/JSON ফাইল যাচাই করুন।" : "The file is empty or unreadable. Check the CSV/XLSX/JSON file.");
+        return;
+      }
       setSelectedFile(file); setCsvText(text);
     } catch (cause) {
-      const jsonError = extension === "json" && cause instanceof Error ? cause.message : "";
+      const jsonError = extension === "json" && cause instanceof Error && cause.name === "JsonCatalogImportError" ? cause.message : "";
       setError(jsonError || (bn ? "ফাইলটি পড়া যায়নি। CSV/XLSX/JSON ফাইল যাচাই করে আবার চেষ্টা করুন।" : "Could not read the file. Check the CSV/XLSX/JSON file and try again."));
     } finally { setLoadingFile(false); }
   }
@@ -108,8 +115,8 @@ export function AdminBookImport({ language = "bn" }: { language?: AdminProductsL
     <details className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3"><summary className="cursor-pointer text-sm font-semibold text-emerald-800">{t("Import rules & required columns")}</summary>
       <ul className="mt-3 list-inside list-disc space-y-2 text-sm leading-6 text-slate-700">
         <li>{bn ? "প্রয়োজনীয় কলাম:" : "Required columns:"} <code className="rounded bg-white px-1.5 py-0.5">product_name</code>, <code className="rounded bg-white px-1.5 py-0.5">image_url</code>, <code className="rounded bg-white px-1.5 py-0.5">sales_type</code>।</li>
-        <li>{bn ? "একই JSON ফাইলে Direct Sale ও Affiliate—দুই ধরনের পণ্য রাখা যাবে। Direct Sale-এর জন্য sales_type=direct এবং affiliate_url ফাঁকা রাখুন; Affiliate-এর জন্য sales_type=affiliate ও অনুমোদিত HTTPS partner URL দিন।" : "A single JSON file may contain both Direct Sale and Affiliate products. Use sales_type=direct with an empty affiliate_url for direct products; use sales_type=affiliate with an approved HTTPS partner URL for affiliate products."}</li>
-        <li>{bn ? "পুরোনো book_name, affiliate_url, image_url JSON রেকর্ডও সমর্থিত; JSON array অথবা products/items wrapper ব্যবহার করা যাবে। author_names, instructor_names ও category_paths অ্যারে দিলে | দিয়ে যুক্ত হবে।" : "Legacy book_name, affiliate_url, image_url JSON records remain supported. Use a JSON array or products/items wrapper; author_names, instructor_names, and category_paths arrays are joined with |."}</li>
+        <li>{bn ? "একই JSON ফাইলে Direct Sale ও Affiliate—দুই ধরনের পণ্য রাখা যাবে। Direct Sale-এর জন্য" : "A single JSON file may contain both Direct Sale and Affiliate products. For Direct Sale use"} <code className="rounded bg-white px-1.5 py-0.5">sales_type=direct</code> {bn ? "ও" : "and"} <code className="rounded bg-white px-1.5 py-0.5">affiliate_url</code> {bn ? "ফাঁকা রাখুন; Affiliate-এর জন্য" : "empty; for Affiliate use"} <code className="rounded bg-white px-1.5 py-0.5">sales_type=affiliate</code> {bn ? "ও অনুমোদিত HTTPS partner URL দিন।" : "with an approved HTTPS partner URL."}</li>
+        <li>{bn ? "পুরোনো" : "Legacy"} <code className="rounded bg-white px-1.5 py-0.5">book_name</code>, <code className="rounded bg-white px-1.5 py-0.5">affiliate_url</code>, <code className="rounded bg-white px-1.5 py-0.5">image_url</code> {bn ? "JSON রেকর্ডও সমর্থিত; JSON array অথবা products/items wrapper ব্যবহার করা যাবে।" : "JSON records remain supported; use a JSON array or products/items wrapper."} <code className="rounded bg-white px-1.5 py-0.5">author_names</code>, <code className="rounded bg-white px-1.5 py-0.5">instructor_names</code> {bn ? "ও" : "and"} <code className="rounded bg-white px-1.5 py-0.5">category_paths</code> {bn ? "অ্যারে দিলে | দিয়ে যুক্ত হবে।" : "arrays are joined with |."}</li>
         <li>{bn ? "Bestseller flag শুধু draft curated তালিকায় যোগ করে; বিক্রির র‍্যাঙ্কিং যাচাই করে না।" : "The bestseller flag adds to a draft curated list; it does not verify sales rankings."} <code className="rounded bg-white px-1.5 py-0.5">bestseller</code></li>
         <li>{bn ? "ক্যাটাগরি আগে থেকেই Catalog Entities-এ থাকতে হবে; সব ইমপোর্ট করা পণ্য প্রথমে unpublished draft হিসেবে সংরক্ষিত হবে।" : "Categories must already exist in Catalog Entities; all imported products are initially saved as unpublished drafts."}</li>
       </ul>
