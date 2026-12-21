@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   extractRokomariBookIdFromFilename,
@@ -45,7 +45,16 @@ type UploadItem = {
   error?: string;
   note?: string;
 };
-type DeleteDialog = { file: Media; references: Awaited<ReturnType<typeof inspectMediaFileUsage>> };
+type MediaReferences = Awaited<ReturnType<typeof inspectMediaFileUsage>>;
+type DeleteDialog =
+  | { file: Media; references: null; status: "checking" }
+  | { file: Media; references: MediaReferences; status: "ready" | "deleting" }
+  | {
+      file: Media;
+      references: MediaReferences | null;
+      status: "error";
+      error: string;
+    };
 
 const MEDIA_PAGE_SIZE = 200;
 const MEDIA_MAX_PAGES = 10;
@@ -143,6 +152,7 @@ export function AdminMediaLibrary({
   const [pendingBook, setPendingBook] = useState<MediaProduct | null>(null);
   const [pendingImage, setPendingImage] = useState<Media | null>(null);
   const [deleteDialog, setDeleteDialog] = useState<DeleteDialog | null>(null);
+  const deleteRequestId = useRef(0);
 
   async function reload() {
     setLibraryWarning("");
@@ -421,40 +431,71 @@ export function AdminMediaLibrary({
   }
 
   async function openDeleteDialog(file: Media) {
+    const requestId = ++deleteRequestId.current;
     setBusy(true);
     setMessage("");
+    setDeleteDialog({ file, references: null, status: "checking" });
     try {
       const references = await inspectMediaFileUsage(file.name);
-      setDeleteDialog({ file, references });
+      if (requestId === deleteRequestId.current) {
+        setDeleteDialog({ file, references, status: "ready" });
+      }
     } catch (error) {
-      setMessage(messageFromError(error, "ছবিটির ব্যবহার যাচাই করা যায়নি।"));
+      if (requestId === deleteRequestId.current) {
+        setDeleteDialog({
+          file,
+          references: null,
+          status: "error",
+          error: messageFromError(error, "ছবিটির ব্যবহার যাচাই করা যায়নি।"),
+        });
+      }
     } finally {
-      setBusy(false);
+      if (requestId === deleteRequestId.current) setBusy(false);
     }
   }
 
+  function closeDeleteDialog() {
+    deleteRequestId.current += 1;
+    setDeleteDialog(null);
+    setBusy(false);
+  }
+
   async function confirmDelete() {
-    if (!deleteDialog || busy) return;
+    if (!deleteDialog || deleteDialog.status !== "ready" || busy) return;
+    const activeDialog = deleteDialog;
+    const references = activeDialog.references;
+    const requestId = deleteRequestId.current;
     setBusy(true);
     setMessage("");
+    setDeleteDialog({
+      file: activeDialog.file,
+      references,
+      status: "deleting",
+    });
     try {
       await deleteMediaFile(
-        deleteDialog.file.name,
+        activeDialog.file.name,
         true,
-        deleteDialog.references.map(({ id }) => id),
+        references.map(({ id }) => id),
       );
-      setMessage("ছবিটি মুছে ফেলা হয়েছে।");
+      if (requestId !== deleteRequestId.current) return;
+      setFiles((current) =>
+        current.filter(({ name }) => name !== activeDialog.file.name),
+      );
       setDeleteDialog(null);
-      await reload();
+      setMessage("ছবিটি মুছে ফেলা হয়েছে।");
     } catch (error) {
       const errorMessage = messageFromError(error, "ছবিটি মুছে ফেলা যায়নি।");
-      setMessage(errorMessage);
-      if (errorMessage.includes("ব্যবহার বদলেছে") || errorMessage.includes("reference list")) {
-        setDeleteDialog(null);
-        await reload();
+      if (requestId === deleteRequestId.current) {
+        setDeleteDialog({
+          file: activeDialog.file,
+          references,
+          status: "error",
+          error: errorMessage,
+        });
       }
     } finally {
-      setBusy(false);
+      if (requestId === deleteRequestId.current) setBusy(false);
     }
   }
 
@@ -539,7 +580,10 @@ export function AdminMediaLibrary({
               onClick={() => void openDeleteDialog(file)}
               className="mt-2 min-h-11 w-full rounded-lg border border-rose-200 px-2 text-sm font-bold text-rose-700 disabled:opacity-50"
             >
-              Delete
+              {deleteDialog?.file.name === file.name &&
+              deleteDialog.status === "checking"
+                ? "যাচাই হচ্ছে..."
+                : "Delete"}
             </button>
           ) : (
             <p className="mt-2 text-xs leading-5 text-slate-500">
@@ -869,7 +913,30 @@ export function AdminMediaLibrary({
           <section role="dialog" aria-modal="true" aria-labelledby="delete-media-title" className="w-full min-w-0 max-w-lg rounded-2xl bg-white p-4 shadow-2xl sm:p-6">
             <h2 id="delete-media-title" className="break-words text-lg font-extrabold">ছবি মুছে ফেলার আগে যাচাই</h2>
             <p className="mt-2 break-all text-sm text-slate-700">{deleteDialog.file.name}</p>
-            {deleteDialog.references.length > 0 ? (
+            {(deleteDialog.status === "checking" ||
+              deleteDialog.status === "deleting") && (
+              <p role="status" className="mt-3 flex items-center gap-2 text-sm font-semibold text-slate-700">
+                <svg
+                  aria-hidden="true"
+                  className="h-5 w-5 shrink-0 animate-spin text-brand-700"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                >
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                {deleteDialog.status === "checking"
+                  ? "পণ্যে ব্যবহৃত কি না যাচাই হচ্ছে..."
+                  : "মুছে ফেলা হচ্ছে..."}
+              </p>
+            )}
+            {deleteDialog.status === "error" && deleteDialog.error && (
+              <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">
+                {deleteDialog.error}
+              </p>
+            )}
+            {deleteDialog.status === "ready" &&
+            deleteDialog.references.length > 0 ? (
               <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3">
                 <p className="font-bold text-amber-950">সতর্কতা: এই ছবি {deleteDialog.references.length}টি পণ্যে ব্যবহৃত হচ্ছে।</p>
                 <ul className="mt-2 grid max-h-40 gap-1 overflow-y-auto text-sm text-amber-950">
@@ -879,13 +946,15 @@ export function AdminMediaLibrary({
                 </ul>
                 <p className="mt-2 text-sm text-amber-950">Delete করলে বই/কোর্সের কভার ভেঙে যেতে পারে। আগে কভার বদলানোর পরামর্শ দেওয়া হচ্ছে।</p>
               </div>
-            ) : (
+            ) : deleteDialog.status === "ready" ? (
               <p className="mt-3 text-sm text-slate-700">কোনো পণ্যে ব্যবহারের তথ্য পাওয়া যায়নি। ছবিটি স্থায়ীভাবে মুছে যাবে।</p>
-            )}
+            ) : null}
             <div className="mt-5 flex min-w-0 flex-wrap justify-end gap-2">
-              <button type="button" disabled={busy} onClick={() => setDeleteDialog(null)} className="min-h-11 rounded-lg border px-4 text-sm font-bold">বাতিল</button>
-              <button type="button" disabled={busy} onClick={() => void confirmDelete()} className="min-h-11 rounded-lg bg-rose-700 px-4 text-sm font-bold text-white disabled:opacity-50">
-                {deleteDialog.references.length > 0 ? "সতর্কতা বুঝে Delete" : "Confirm Delete"}
+              <button type="button" disabled={deleteDialog.status === "deleting"} onClick={closeDeleteDialog} className="min-h-11 rounded-lg border px-4 text-sm font-bold disabled:opacity-50">বাতিল</button>
+              <button type="button" disabled={busy || deleteDialog.status !== "ready"} onClick={() => void confirmDelete()} className="min-h-11 rounded-lg bg-rose-700 px-4 text-sm font-bold text-white disabled:opacity-50">
+                {deleteDialog.status === "ready" && deleteDialog.references.length > 0
+                  ? "সতর্কতা বুঝে Delete"
+                  : "Confirm Delete"}
               </button>
             </div>
           </section>
