@@ -6,19 +6,43 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { AdminProductsLanguage } from "@/lib/admin-products-copy";
 
 type MediaFile = {
+  id?: string | null;
   name: string;
   created_at?: string;
-  metadata?: { mimetype?: string; size?: number };
+  metadata?: { mimetype?: string | null; size?: number };
 };
+
+const MEDIA_PAGE_SIZE = 200;
+const MEDIA_MAX_PAGES = 10;
+
+function isSupportedImage(file: MediaFile): boolean {
+  if (!file.id || !file.name || file.name === ".emptyFolderPlaceholder" || file.name.startsWith(".")) {
+    return false;
+  }
+
+  const mimetype = file.metadata?.mimetype;
+  if (mimetype !== null && mimetype !== undefined) {
+    return mimetype === "image/jpeg" || mimetype === "image/png" || mimetype === "image/webp";
+  }
+
+  return /\.(jpe?g|png|webp)$/i.test(file.name);
+}
 
 type MediaTypeFilter = "all" | "jpg" | "png" | "webp";
 
-function getMediaType(name: string, mimetype?: string): Exclude<MediaTypeFilter, "all"> | null {
-  const normalized = name.toLowerCase();
-  if (mimetype === "image/jpeg" || /\.jpe?g$/.test(normalized)) return "jpg";
-  if (mimetype === "image/png" || normalized.endsWith(".png")) return "png";
-  if (mimetype === "image/webp" || normalized.endsWith(".webp")) return "webp";
-  return null;
+function getMediaType(name: string, mimetype?: string | null): Exclude<MediaTypeFilter, "all"> | null {
+  if (mimetype !== null && mimetype !== undefined) {
+    if (mimetype === "image/jpeg") return "jpg";
+    if (mimetype === "image/png") return "png";
+    if (mimetype === "image/webp") return "webp";
+    return null;
+  }
+  const match = name.match(/\.(jpe?g|png|webp)$/i);
+  if (!match) return null;
+  const extension = match[1].toLowerCase();
+  if (extension === "jpg" || extension === "jpeg") return "jpg";
+  if (extension === "png") return "png";
+  return "webp";
 }
 
 export function ProductImageUpload({
@@ -37,6 +61,7 @@ export function ProductImageUpload({
   const [mediaFiles, setMediaFiles] = useState<MediaFile[]>([]);
   const [mediaLoading, setMediaLoading] = useState(false);
   const [mediaError, setMediaError] = useState("");
+  const [mediaWarning, setMediaWarning] = useState("");
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<MediaTypeFilter>("all");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -45,6 +70,7 @@ export function ProductImageUpload({
   const filteredFiles = useMemo(() => {
     const query = search.trim().toLowerCase();
     return mediaFiles.filter((file) => {
+      if (!isSupportedImage(file)) return false;
       const matchesSearch = !query || file.name.toLowerCase().includes(query);
       const type = getMediaType(file.name, file.metadata?.mimetype);
       return matchesSearch && (typeFilter === "all" || type === typeFilter);
@@ -54,23 +80,48 @@ export function ProductImageUpload({
   async function loadMedia() {
     setMediaLoading(true);
     setMediaError("");
+    setMediaWarning("");
     try {
       const supabase = createSupabaseBrowserClient();
-      const { data, error: listError } = await supabase.storage
-        .from("product-images")
-        .list("catalog", {
-          limit: 200,
-          sortBy: { column: "created_at", order: "desc" },
-        });
-      if (listError) throw listError;
-      setMediaFiles(
-        (data ?? []).filter((file) => file.name && !file.name.endsWith("/")) as MediaFile[],
-      );
+      const filesByName = new Map<string, MediaFile>();
+      let offset = 0;
+      let reachedSafetyLimit = false;
+
+      for (let page = 0; page < MEDIA_MAX_PAGES; page += 1) {
+        const { data, error: listError } = await supabase.storage
+          .from("product-images")
+          .list("catalog", {
+            limit: MEDIA_PAGE_SIZE,
+            offset,
+            sortBy: { column: "created_at", order: "desc" },
+          });
+        if (listError) throw listError;
+
+        const batch = (data ?? []) as MediaFile[];
+        for (const file of batch) {
+          if (isSupportedImage(file)) filesByName.set(file.name, file);
+        }
+
+        if (batch.length < MEDIA_PAGE_SIZE) break;
+        offset += batch.length;
+        if (page === MEDIA_MAX_PAGES - 1) reachedSafetyLimit = true;
+      }
+
+      setMediaFiles([...filesByName.values()]);
+      if (reachedSafetyLimit) {
+        setMediaWarning(
+          bn
+            ? "নিরাপত্তার সীমায় সর্বশেষ ২,০০০টি ফাইল পর্যন্ত দেখানো হয়েছে। আরও পুরোনো ছবি খুঁজতে Media Library ব্যবহার করুন।"
+            : "For safety, only the latest 2,000 files are shown. Use Media Library to find older images.",
+        );
+      }
     } catch {
+      setMediaFiles([]);
+      setMediaWarning("");
       setMediaError(
         bn
-          ? "Media Library লোড করা যায়নি। আপনার media permission ও সংযোগ যাচাই করুন।"
-          : "Could not load Media Library. Check your media permission and connection.",
+          ? "Media Library-এর সব পৃষ্ঠা লোড করা যায়নি। সংযোগ ও media permission যাচাই করে আবার চেষ্টা করুন।"
+          : "Could not load every Media Library page. Check your connection and media permission, then try again.",
       );
     } finally {
       setMediaLoading(false);
@@ -155,12 +206,12 @@ export function ProductImageUpload({
 
       {pickerOpen && (
         <div
-          className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-950/60 p-3 sm:p-6"
+          className="fixed inset-0 z-[150] flex min-w-0 items-center justify-center overflow-y-auto bg-slate-950/60 p-3 sm:p-6"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setPickerOpen(false);
           }}
         >
-          <section role="dialog" aria-modal="true" aria-labelledby={`${idPrefix}-media-title`} className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+          <section role="dialog" aria-modal="true" aria-labelledby={`${idPrefix}-media-title`} className="flex max-h-[88dvh] w-full min-w-0 max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
             <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
               <div>
                 <h2 id={`${idPrefix}-media-title`} className="text-base font-bold text-slate-900">Select from Media Library</h2>
@@ -169,16 +220,16 @@ export function ProductImageUpload({
               <button type="button" onClick={() => setPickerOpen(false)} className="min-h-10 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700">{bn ? "বন্ধ করুন" : "Close"}</button>
             </header>
 
-            <div className="grid gap-3 border-b border-slate-100 p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="grid min-w-0 gap-3 border-b border-slate-100 p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
               <input
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder={bn ? "ফাইলের নাম দিয়ে খুঁজুন…" : "Search file names…"}
                 aria-label={bn ? "মিডিয়া ফাইল খুঁজুন" : "Search media files"}
-                className="min-h-10 rounded-lg border border-slate-300 px-3 text-sm"
+                className="min-h-10 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm"
               />
-              <div className="flex flex-wrap gap-2" aria-label="Filter by image type">
+              <div className="flex min-w-0 flex-wrap gap-2" aria-label="Filter by image type">
                 {(["all", "jpg", "png", "webp"] as const).map((filter) => (
                   <button key={filter} type="button" onClick={() => setTypeFilter(filter)} aria-pressed={typeFilter === filter} className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${typeFilter === filter ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-200 bg-white text-slate-700"}`}>
                     {filter === "all" ? (bn ? "সব" : "All") : filter.toUpperCase()}
@@ -187,13 +238,13 @@ export function ProductImageUpload({
               </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4">
               {mediaLoading ? (
                 <p role="status" className="py-10 text-center text-sm text-slate-500">{bn ? "ছবি লোড হচ্ছে…" : "Loading images…"}</p>
               ) : mediaError ? (
                 <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{mediaError}</p>
               ) : filteredFiles.length > 0 ? (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                   {filteredFiles.map((file) => {
                     const supabase = createSupabaseBrowserClient();
                     const { data } = supabase.storage.from("product-images").getPublicUrl(`catalog/${file.name}`);
@@ -210,8 +261,8 @@ export function ProductImageUpload({
                   {bn ? "কোনো ছবি পাওয়া যায়নি। অন্য নামে খুঁজুন বা Media Library-তে ছবি আপলোড করুন।" : "No images found. Try another search or upload an image in Media Library."}
                 </p>
               )}
-              {!mediaLoading && !mediaError && mediaFiles.length === 200 && (
-                <p className="mt-3 text-center text-xs text-slate-500">{bn ? "সর্বশেষ ২০০টি ফাইল দেখানো হচ্ছে। আরও পুরোনো ছবি খুঁজতে Media Library ব্যবহার করুন।" : "Showing the latest 200 files. Use Media Library to find older images."}</p>
+              {!mediaLoading && mediaWarning && (
+                <p role="status" className="mt-3 text-center text-xs text-amber-700">{mediaWarning}</p>
               )}
             </div>
           </section>
