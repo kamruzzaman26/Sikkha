@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   canAssignCover,
@@ -11,6 +12,49 @@ import {
   validateQuickAssignMappings,
   validateUniqueMediaAssignments,
 } from "./media-library.mjs";
+import {
+  uploadWithProgress,
+  UploadRequestError,
+} from "./signed-media-upload.mjs";
+
+class MockXMLHttpRequest {
+  upload = {};
+  headers = {};
+  status = 200;
+  responseText = "";
+
+  constructor() {
+    MockXMLHttpRequest.lastInstance = this;
+  }
+
+  open(method, url) {
+    this.method = method;
+    this.url = url;
+  }
+
+  setRequestHeader(name, value) {
+    this.headers[name] = value;
+  }
+
+  send(body) {
+    this.body = body;
+    this.onload();
+  }
+}
+
+async function withMockedXMLHttpRequest(run) {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "XMLHttpRequest");
+  globalThis.XMLHttpRequest = MockXMLHttpRequest;
+  try {
+    await run();
+  } finally {
+    if (original) {
+      Object.defineProperty(globalThis, "XMLHttpRequest", original);
+    } else {
+      delete globalThis.XMLHttpRequest;
+    }
+  }
+}
 
 test("sanitizes filenames to lowercase ASCII slugs", () => {
   assert.equal(sanitizeMediaFilename("  My Book_cover (2026).JPG"), "my-book-cover-2026");
@@ -95,4 +139,78 @@ test("validates duplicate files and products across assignment batches", () => {
 
   assignments[500] = { fileName: "cover-500.jpg", productId: "book-0" };
   assert.equal(validateUniqueMediaAssignments(assignments).reason, "duplicate-product");
+});
+
+test("uploads the raw image with PUT, its actual content type, and upsert disabled", async () => {
+  await withMockedXMLHttpRequest(async () => {
+    for (const contentType of ["image/webp", "image/jpeg", "image/png"]) {
+      const body = new Blob(["image data"], { type: contentType });
+      let progress = 0;
+      const requestPromise = uploadWithProgress(
+        "https://storage.example.test/object/upload/sign/catalog/image?token=private-token",
+        body,
+        contentType,
+        (value) => {
+          progress = value;
+        },
+      );
+      await requestPromise;
+
+      const request = MockXMLHttpRequest.lastInstance;
+      assert.equal(progress, 100);
+      assert.equal(request.method, "PUT");
+      assert.equal(request.headers["Content-Type"], contentType);
+      assert.equal(request.headers["x-upsert"], "false");
+      assert.equal(request.body, body);
+      assert.equal(body.type, contentType);
+    }
+  });
+});
+
+test("reports HTTP status and safe JSON errors without exposing signed URL credentials", async () => {
+  await withMockedXMLHttpRequest(async () => {
+    const signedUrl =
+      "https://storage.example.test/object/upload/sign/catalog/image?token=private-token";
+    const originalSend = MockXMLHttpRequest.prototype.send;
+    MockXMLHttpRequest.prototype.send = function send(body) {
+      this.body = body;
+      this.status = 403;
+      this.responseText = JSON.stringify({
+        message: `Upload denied; ${signedUrl}; token=private-token; key=private-key-value`,
+      });
+      this.onload();
+    };
+
+    try {
+      await assert.rejects(
+        uploadWithProgress(signedUrl, new Blob(["image"]), "image/jpeg", () => {}),
+        (error) => {
+          assert.ok(error instanceof UploadRequestError);
+          assert.equal(error.status, 403);
+          assert.match(error.message, /HTTP 403/);
+          assert.match(error.message, /Upload denied/);
+          assert.doesNotMatch(error.message, /private-token|private-key-value|storage\.example\.test/);
+          return true;
+        },
+      );
+    } finally {
+      MockXMLHttpRequest.prototype.send = originalSend;
+    }
+  });
+});
+
+test("missing-cover WebP upload sends a MIME type rather than the filename", () => {
+  const source = readFileSync(
+    new URL("../components/admin-media-library.tsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(
+    source,
+    /uploadWithProgress\(upload\.signedUrl,\s*webp,\s*"image\/webp",\s*setMissingUploadProgress\)/,
+  );
+  assert.doesNotMatch(
+    source,
+    /uploadWithProgress\(upload\.signedUrl,\s*webp,\s*upload\.fileName,/,
+  );
 });
