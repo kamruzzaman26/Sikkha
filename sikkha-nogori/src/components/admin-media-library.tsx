@@ -14,6 +14,10 @@ import {
   validateUniqueMediaAssignments,
 } from "@/lib/media-library.mjs";
 import {
+  uploadWithProgress,
+  UploadRequestError,
+} from "@/lib/signed-media-upload.mjs";
+import {
   applyMediaImageAssignments,
   copyMediaToMissingBook,
   deleteMediaFile,
@@ -74,44 +78,6 @@ function messageFromError(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
-class UploadRequestError extends Error {
-  constructor(message: string, readonly status: number) {
-    super(message);
-  }
-}
-
-function uploadWithProgress(
-  signedUrl: string,
-  blob: Blob,
-  name: string,
-  onProgress: (progress: number) => void,
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const request = new XMLHttpRequest();
-    const body = new FormData();
-    body.append("", blob, name);
-    body.append("cacheControl", "31536000");
-
-    request.open("POST", signedUrl);
-    request.setRequestHeader("x-upsert", "false");
-    request.upload.onprogress = (event) => {
-      if (event.lengthComputable) {
-        onProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
-      }
-    };
-    request.onerror = () => reject(new UploadRequestError("Network error while uploading.", 0));
-    request.onload = () => {
-      if (request.status >= 200 && request.status < 300) {
-        onProgress(100);
-        resolve();
-        return;
-      }
-      reject(new UploadRequestError("Upload request was rejected.", request.status));
-    };
-    request.send(body);
-  });
-}
-
 async function compressAsWebp(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   try {
@@ -126,7 +92,9 @@ async function compressAsWebp(file: File): Promise<Blob> {
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, "image/webp", 0.82),
     );
-    if (!blob) throw new Error("এই ব্রাউজারে WebP কম্প্রেশন সমর্থিত নয়।");
+    if (!blob || blob.type !== "image/webp") {
+      throw new Error("এই ব্রাউজারে WebP কম্প্রেশন সমর্থিত নয়।");
+    }
     return blob;
   } finally {
     bitmap.close();
@@ -279,6 +247,7 @@ export function AdminMediaLibrary({
       updateItem({ status: "uploading" });
       try {
         let blob: Blob = file;
+        let contentType = mimeType;
         let extension = imageExtension(mimeType);
         let compressionNote: string | undefined;
         if (compressImages) {
@@ -288,6 +257,7 @@ export function AdminMediaLibrary({
               throw new Error("Compressed image exceeds the 5 MB limit.");
             }
             blob = compressed;
+            contentType = "image/webp";
             extension = "webp";
           } catch {
             blob = file;
@@ -312,7 +282,7 @@ export function AdminMediaLibrary({
             if (!duplicate) throw error;
           } else {
             try {
-              await uploadWithProgress(data.signedUrl, blob, candidate, (progress) =>
+              await uploadWithProgress(data.signedUrl, blob, contentType, (progress) =>
                 updateItem({ progress }),
               );
               uploaded = true;
