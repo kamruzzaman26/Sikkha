@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   canAssignCover,
@@ -196,4 +197,20 @@ test("reports HTTP status and safe JSON errors without exposing signed URL crede
       MockXMLHttpRequest.prototype.send = originalSend;
     }
   });
+});
+
+test("missing-cover WebP upload sends a MIME type rather than the filename", () => {
+  const source = readFileSync(
+    new URL("../components/admin-media-library.tsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(
+    source,
+    /uploadWithProgress\(upload\.signedUrl,\s*webp,\s*"image\/webp",\s*setMissingUploadProgress\)/,
+  );
+  assert.doesNotMatch(
+    source,
+    /uploadWithProgress\(upload\.signedUrl,\s*webp,\s*upload\.fileName,/,
+  );
 });

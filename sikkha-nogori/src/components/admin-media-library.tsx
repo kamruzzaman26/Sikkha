@@ -482,7 +482,7 @@ export function AdminMediaLibrary({
         }
         if (webp) {
           const upload = await prepareMissingBookWebpUpload(pendingBook.id);
-          await uploadWithProgress(upload.signedUrl, webp, upload.fileName, setMissingUploadProgress);
+          await uploadWithProgress(upload.signedUrl, webp, "image/webp", setMissingUploadProgress);
           await setMissingBookWebpCover(pendingBook.id, upload.fileName);
         } else {
           await copyMediaToMissingBook(pendingBook.id, pendingImage.name);
