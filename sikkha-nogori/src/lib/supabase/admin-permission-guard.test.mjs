@@ -14,13 +14,23 @@ const [admin, migration] = await Promise.all([
   readFile(migrationPath, "utf8"),
 ]);
 
-test("granted staff permission succeeds without legacy is_admin gate", () => {
+test("granted staff permissions are checked concurrently without legacy is_admin gate", () => {
   assert.match(admin, /rpc\(\s*"has_permission"/);
-  assert.match(admin, /if \(allowed === true\)[\s\S]*?return \{ supabase, role: staff\?\.staff_role \?\? "admin" \};/);
+  assert.match(
+    admin,
+    /const permissionResults = await Promise\.all\([\s\S]*?permissions\.map\(\(permission\) =>[\s\S]*?supabase\.rpc\("has_permission"/,
+  );
+  assert.match(
+    admin,
+    /if \(permissionResults\.every\(\(\{ data \}\) => data === true\)\)[\s\S]*?return \{ supabase, role: staff\?\.staff_role \?\? "admin" \};/,
+  );
 });
 
 test("missing staff row requires authoritative is_admin verification", () => {
-  assert.match(admin, /if \(!staff\)[\s\S]*?verifyCurrentUserIsAdmin\(supabase\)[\s\S]*?isLegacyAdmin && permission !== "manage_users"/);
+  assert.match(
+    admin,
+    /if \(!staff\)[\s\S]*?verifyCurrentUserIsAdmin\(supabase\)[\s\S]*?isLegacyAdmin && !permissions\.includes\("manage_users"\)/,
+  );
   assert.doesNotMatch(admin, /if \(!staff && permission !== "manage_users"\)\s*\{\s*return context/);
 });
 

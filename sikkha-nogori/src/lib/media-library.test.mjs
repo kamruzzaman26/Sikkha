@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
+  buildMediaReferenceFilter,
   canAssignCover,
   extractRokomariBookIdFromFilename,
   extractRokomariBookIdFromUrl,
+  findMediaReferences,
   mediaFilenameMatchesSlug,
   productHasCover,
   sanitizeMediaFilename,
@@ -65,6 +67,54 @@ test("matches slugs exactly after removing supported extensions, case-insensitiv
   assert.equal(mediaFilenameMatchesSlug("Book-Slug.JPEG", "book-slug"), true);
   assert.equal(mediaFilenameMatchesSlug("book-slug-old.jpg", "book-slug"), false);
   assert.equal(mediaFilenameMatchesSlug("book-slug.gif", "book-slug"), false);
+});
+
+test("builds safe PostgREST reference filters for raw and encoded filenames", () => {
+  const fileName = "special,(name)*%_test.jpg";
+  assert.equal(
+    buildMediaReferenceFilter(fileName),
+    [
+      'image_url.ilike."%special,(name)\\*\\%\\_test.jpg%"',
+      'image_path.ilike."%special,(name)\\*\\%\\_test.jpg%"',
+      'image_url.ilike."%special\\%2C(name)\\*\\%25\\_test.jpg%"',
+      'image_path.ilike."%special\\%2C(name)\\*\\%25\\_test.jpg%"',
+    ].join(","),
+  );
+  assert.equal(buildMediaReferenceFilter("../outside.jpg"), null);
+  assert.equal(buildMediaReferenceFilter("back\\slash.jpg"), null);
+  assert.equal(buildMediaReferenceFilter("invalid-\ud800.jpg"), null);
+});
+
+test("exact media reference matching accepts encoded URLs but rejects partial matches", () => {
+  const fileName = "special,(name)*%_test.jpg";
+  const encodedUrl =
+    `https://storage.example.test/storage/v1/object/public/product-images/catalog/${encodeURIComponent(fileName)}`;
+  const products = [
+    { id: "raw", title: "Raw", slug: "raw", product_type: "book", image_path: `catalog/${fileName}` },
+    { id: "encoded", title: "Encoded", slug: "encoded", product_type: "course", image_url: encodedUrl },
+    { id: "partial", title: "Partial", slug: "partial", product_type: "book", image_url: `${encodedUrl}.backup` },
+    { id: "other", title: "Other", slug: "other", product_type: "book", image_path: "catalog/other.jpg" },
+  ];
+
+  assert.deepEqual(
+    findMediaReferences(products, fileName).map(({ id }) => id),
+    ["raw", "encoded"],
+  );
+});
+
+test("reference lookup targets image fields, paginates candidates, and keeps exact matching", () => {
+  const source = readFileSync(
+    new URL("../app/admin/media/actions.ts", import.meta.url),
+    "utf8",
+  );
+  const start = source.indexOf("async function findProductReferences");
+  const end = source.indexOf("export async function loadMediaProducts", start);
+  const lookup = source.slice(start, end);
+
+  assert.match(lookup, /buildMediaReferenceFilter\(fileName\)/);
+  assert.match(lookup, /if \(!filter\)[\s\S]*?loadProducts\(supabase\)/);
+  assert.match(lookup, /\.or\(filter\)[\s\S]*?\.range\(offset, offset \+ 999\)/);
+  assert.match(lookup, /findMediaReferences\(products, fileName\)/);
 });
 
 test("adds increasing collision suffixes without reusing an existing name", () => {
@@ -213,4 +263,29 @@ test("missing-cover WebP upload sends a MIME type rather than the filename", () 
     source,
     /uploadWithProgress\(upload\.signedUrl,\s*webp,\s*upload\.fileName,/,
   );
+});
+
+test("media deletion opens immediately, reports progress, and ignores stale inspections", () => {
+  const source = readFileSync(
+    new URL("../components/admin-media-library.tsx", import.meta.url),
+    "utf8",
+  );
+  const openStart = source.indexOf("async function openDeleteDialog");
+  const confirmStart = source.indexOf("async function confirmDelete", openStart);
+  const openHandler = source.slice(openStart, confirmStart);
+  const confirmHandler = source.slice(
+    confirmStart,
+    source.indexOf("async function confirmMissingCover", confirmStart),
+  );
+
+  assert.ok(openHandler.indexOf("setDeleteDialog({ file, references: null") < openHandler.indexOf("await inspectMediaFileUsage(file.name)"));
+  assert.match(openHandler, /requestId === deleteRequestId\.current/);
+  assert.match(source, /deleteRequestId\.current \+= 1/);
+  assert.match(source, /"পণ্যে ব্যবহৃত কি না যাচাই হচ্ছে\.\.\."/);
+  assert.match(source, /"যাচাই হচ্ছে\.\.\."/);
+  assert.match(source, /"মুছে ফেলা হচ্ছে\.\.\."/);
+  assert.match(source, /disabled=\{deleteDialog\.status === "deleting"\}/);
+  assert.match(source, /disabled=\{busy \|\| deleteDialog\.status !== "ready"\}/);
+  assert.match(confirmHandler, /setFiles\(\(current\) =>/);
+  assert.doesNotMatch(confirmHandler, /await reload\(\)/);
 });

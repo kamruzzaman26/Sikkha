@@ -2,16 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  buildMediaReferenceFilter,
   canAssignCover,
   extractRokomariBookIdFromFilename,
   extractRokomariBookIdFromUrl,
+  findMediaReferences,
   isSupportedMediaFilename,
   mediaFilenameMatchesSlug,
   productHasCover,
   uniqueMediaFilename,
   validateQuickAssignMappings,
 } from "@/lib/media-library.mjs";
-import { requirePermission } from "@/lib/supabase/admin";
+import { requirePermission, requirePermissions } from "@/lib/supabase/admin";
 
 const bucketName = "product-images";
 const catalogFolder = "catalog";
@@ -115,31 +117,35 @@ async function listCatalogFiles(supabase: Awaited<ReturnType<typeof requirePermi
   return files;
 }
 
-function mediaPathReferences(value: string | null, fileName: string): boolean {
-  if (!value) return false;
-  const storagePath = `${catalogFolder}/${fileName}`;
-  if (value === storagePath || value === `${bucketName}/${storagePath}`) return true;
-  if (value.endsWith(`/${bucketName}/${storagePath}`)) return true;
-  try {
-    const pathname = decodeURIComponent(new URL(value).pathname);
-    return pathname.endsWith(`/${bucketName}/${storagePath}`);
-  } catch {
-    return false;
-  }
-}
-
 async function findProductReferences(
   supabase: Awaited<ReturnType<typeof requirePermission>>["supabase"],
   fileName: string,
 ) {
-  const products = await loadProducts(supabase);
-  return products
-    .filter(
-      (product) =>
-        mediaPathReferences(product.image_url, fileName) ||
-        mediaPathReferences(product.image_path, fileName),
-    )
-    .map(({ id, title, slug, product_type }) => ({ id, title, slug, product_type }));
+  const filter = buildMediaReferenceFilter(fileName);
+  let products: ProductRow[];
+  if (!filter) {
+    products = await loadProducts(supabase);
+  } else {
+    const candidates: ProductRow[] = [];
+    for (let offset = 0; ; offset += 1000) {
+      const { data, error } = await supabase
+        .from("products")
+        .select("id,title,slug,product_type,image_url,image_path")
+        .or(filter)
+        .order("id")
+        .range(offset, offset + 999);
+      if (error) {
+        throw new Error("Unable to verify catalog image references.", {
+          cause: error,
+        });
+      }
+      const batch = (data ?? []) as ProductRow[];
+      candidates.push(...batch);
+      if (batch.length < 1000) break;
+    }
+    products = candidates;
+  }
+  return findMediaReferences(products, fileName);
 }
 
 export async function loadMediaProducts(): Promise<MediaProduct[]> {
@@ -413,8 +419,10 @@ export async function setMissingBookWebpCover(productId: string, fileName: strin
 }
 
 export async function inspectMediaFileUsage(fileName: string) {
-  const { supabase } = await requirePermission("manage_products", "/admin/media");
-  await requirePermission("manage_media", "/admin/media");
+  const { supabase } = await requirePermissions(
+    ["manage_products", "manage_media"],
+    "/admin/media",
+  );
   if (!isSupportedMediaFilename(fileName)) throw new Error("Choose a valid catalog image.");
   const files = await listCatalogFiles(supabase);
   const file = files.get(fileName);
@@ -434,8 +442,10 @@ export async function deleteMediaFile(
   confirmed: boolean,
   expectedProductIds: string[],
 ) {
-  const { supabase } = await requirePermission("manage_products", "/admin/media");
-  await requirePermission("manage_media", "/admin/media");
+  const { supabase } = await requirePermissions(
+    ["manage_products", "manage_media"],
+    "/admin/media",
+  );
   if (
     !isSupportedMediaFilename(fileName) ||
     confirmed !== true ||

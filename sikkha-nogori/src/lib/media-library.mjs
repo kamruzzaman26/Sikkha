@@ -27,6 +27,56 @@ export function isSupportedMediaFilename(filename) {
   );
 }
 
+export function buildMediaReferenceFilter(fileName) {
+  if (!isSupportedMediaFilename(fileName)) return null;
+
+  let encodedFileName;
+  try {
+    encodedFileName = encodeURIComponent(fileName);
+  } catch {
+    return null;
+  }
+
+  const fileNames = [...new Set([fileName, encodedFileName])];
+  const clauses = fileNames.flatMap((name) => {
+    const escaped = name.replace(/[\\%_*"]/g, "\\$&");
+    const pattern = `"%${escaped}%"`;
+    return [
+      `image_url.ilike.${pattern}`,
+      `image_path.ilike.${pattern}`,
+    ];
+  });
+  return clauses.join(",");
+}
+
+export function mediaPathReferences(value, fileName) {
+  if (!value) return false;
+  const storagePath = `catalog/${fileName}`;
+  if (value === storagePath || value === `product-images/${storagePath}`) return true;
+  if (value.endsWith(`/product-images/${storagePath}`)) return true;
+  try {
+    const pathname = decodeURIComponent(new URL(value).pathname);
+    return pathname.endsWith(`/product-images/${storagePath}`);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * @param {Array<{id: string, title: string, slug: string, product_type: string, image_url?: string | null, image_path?: string | null}>} products
+ * @param {string} fileName
+ * @returns {Array<{id: string, title: string, slug: string, product_type: string}>}
+ */
+export function findMediaReferences(products, fileName) {
+  return products
+    .filter(
+      (product) =>
+        mediaPathReferences(product.image_url, fileName) ||
+        mediaPathReferences(product.image_path, fileName),
+    )
+    .map(({ id, title, slug, product_type }) => ({ id, title, slug, product_type }));
+}
+
 export function mediaFilenameMatchesSlug(filename, slug) {
   if (!isSupportedMediaFilename(filename) || typeof slug !== "string") return false;
   const stem = filename.replace(SUPPORTED_IMAGE_EXTENSION, "");

@@ -64,10 +64,14 @@ export type AdminPermission =
  * Permission-based staff authorization. Legacy admin users without a staff_roles
  * row retain compatibility only after authoritative is_admin() verification.
  */
-export async function requirePermission(
-  permission: AdminPermission,
+export async function requirePermissions(
+  permissions: readonly AdminPermission[],
   forbiddenPath = "/admin?status=forbidden",
 ) {
+  if (permissions.length === 0) {
+    throw new Error("At least one permission is required.");
+  }
+
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -90,15 +94,19 @@ export async function requirePermission(
     throw new Error("Unable to verify staff role.", { cause: staffError });
   }
 
-  const { data: allowed, error: permissionError } = await supabase.rpc(
-    "has_permission",
-    { p_permission: permission },
+  const permissionResults = await Promise.all(
+    permissions.map((permission) =>
+      supabase.rpc("has_permission", { p_permission: permission }),
+    ),
   );
-  if (permissionError) {
-    throw new Error("Unable to verify permissions.", { cause: permissionError });
+  const failedPermission = permissionResults.find(({ error }) => error);
+  if (failedPermission?.error) {
+    throw new Error("Unable to verify permissions.", {
+      cause: failedPermission.error,
+    });
   }
 
-  if (allowed === true) {
+  if (permissionResults.every(({ data }) => data === true)) {
     // Return the actual staff role; editor routes must not bounce through an
     // admin-only dashboard gate after passing their granted permission.
     return { supabase, role: staff?.staff_role ?? "admin" };
@@ -107,12 +115,19 @@ export async function requirePermission(
   if (!staff) {
     // Missing staff row is not proof of admin membership: verify is_admin().
     const isLegacyAdmin = await verifyCurrentUserIsAdmin(supabase);
-    if (isLegacyAdmin && permission !== "manage_users") {
+    if (isLegacyAdmin && !permissions.includes("manage_users")) {
       return { supabase, role: "admin" as const };
     }
   }
 
   redirect(forbiddenPath);
+}
+
+export async function requirePermission(
+  permission: AdminPermission,
+  forbiddenPath = "/admin?status=forbidden",
+) {
+  return requirePermissions([permission], forbiddenPath);
 }
 
 /** Best-effort audit entry. Never blocks the action it describes. */
