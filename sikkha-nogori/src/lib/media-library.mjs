@@ -110,3 +110,30 @@ export function validateQuickAssignMappings(mappings, products) {
   }
   return { valid: true };
 }
+
+export function validateUniqueMediaAssignments(assignments) {
+  if (!Array.isArray(assignments)) return { valid: false, reason: "invalid-input" };
+  const fileNames = new Set();
+  const productIds = new Set();
+
+  for (const assignment of assignments) {
+    if (
+      !assignment ||
+      typeof assignment.fileName !== "string" ||
+      !isSupportedMediaFilename(assignment.fileName) ||
+      typeof assignment.productId !== "string" ||
+      assignment.productId.length === 0
+    ) {
+      return { valid: false, reason: "invalid-assignment" };
+    }
+    if (fileNames.has(assignment.fileName)) {
+      return { valid: false, reason: "duplicate-file" };
+    }
+    if (productIds.has(assignment.productId)) {
+      return { valid: false, reason: "duplicate-product" };
+    }
+    fileNames.add(assignment.fileName);
+    productIds.add(assignment.productId);
+  }
+  return { valid: true };
+}

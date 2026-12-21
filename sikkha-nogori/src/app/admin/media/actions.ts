@@ -432,11 +432,17 @@ export async function inspectMediaFileUsage(fileName: string) {
 export async function deleteMediaFile(
   fileName: string,
   confirmed: boolean,
-  allowInUse = false,
+  expectedProductIds: string[],
 ) {
   const { supabase } = await requirePermission("manage_products", "/admin/media");
   await requirePermission("manage_media", "/admin/media");
-  if (!isSupportedMediaFilename(fileName) || confirmed !== true) {
+  if (
+    !isSupportedMediaFilename(fileName) ||
+    confirmed !== true ||
+    !Array.isArray(expectedProductIds) ||
+    expectedProductIds.some((id) => !isUuid(id)) ||
+    new Set(expectedProductIds).size !== expectedProductIds.length
+  ) {
     throw new Error("Confirm the catalog image deletion.");
   }
   const files = await listCatalogFiles(supabase);
@@ -450,8 +456,15 @@ export async function deleteMediaFile(
     throw new Error("This catalog image is no longer available.");
   }
   const references = await findProductReferences(supabase, fileName);
-  if (references.length > 0 && allowInUse !== true) {
-    throw new Error("This image is still referenced by a product. Change its cover first.");
+  const liveProductIds = references.map(({ id }) => id).sort();
+  const confirmedProductIds = [...expectedProductIds].sort();
+  if (
+    liveProductIds.length !== confirmedProductIds.length ||
+    liveProductIds.some((id, index) => id !== confirmedProductIds[index])
+  ) {
+    throw new Error(
+      "ছবিটির পণ্য-ব্যবহার বদলেছে। তালিকা রিফ্রেশ করে নতুন করে যাচাই ও Confirm করুন।",
+    );
   }
   const { error } = await supabase.storage
     .from(bucketName)

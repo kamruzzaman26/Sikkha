@@ -9,6 +9,7 @@ import {
   sanitizeMediaFilename,
   uniqueMediaFilename,
   validateQuickAssignMappings,
+  validateUniqueMediaAssignments,
 } from "./media-library.mjs";
 
 test("sanitizes filenames to lowercase ASCII slugs", () => {
@@ -80,4 +81,18 @@ test("extracts only five-to-seven digit Rokomari book IDs", () => {
     "123456",
   );
   assert.equal(extractRokomariBookIdFromUrl("https://example.com/book/123456"), null);
+});
+
+test("validates duplicate files and products across assignment batches", () => {
+  const assignments = Array.from({ length: 501 }, (_, index) => ({
+    fileName: `cover-${index}.jpg`,
+    productId: `book-${index}`,
+  }));
+  assert.deepEqual(validateUniqueMediaAssignments(assignments), { valid: true });
+
+  assignments[500] = { fileName: "cover-0.jpg", productId: "book-500" };
+  assert.equal(validateUniqueMediaAssignments(assignments).reason, "duplicate-file");
+
+  assignments[500] = { fileName: "cover-500.jpg", productId: "book-0" };
+  assert.equal(validateUniqueMediaAssignments(assignments).reason, "duplicate-product");
 });

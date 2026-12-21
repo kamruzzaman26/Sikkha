@@ -11,6 +11,7 @@ import {
   sanitizeMediaFilename,
   uniqueMediaFilename,
   validateQuickAssignMappings,
+  validateUniqueMediaAssignments,
 } from "@/lib/media-library.mjs";
 import {
   applyMediaImageAssignments,
@@ -38,6 +39,7 @@ type UploadItem = {
   status: "pending" | "uploading" | "success" | "error";
   progress: number;
   error?: string;
+  note?: string;
 };
 type DeleteDialog = { file: Media; references: Awaited<ReturnType<typeof inspectMediaFileUsage>> };
 
@@ -141,9 +143,11 @@ function getPublicUrl(fileName: string): string {
 export function AdminMediaLibrary({
   initialFiles,
   initialTruncated = false,
+  canManageProducts,
 }: {
   initialFiles: Media[];
   initialTruncated?: boolean;
+  canManageProducts: boolean;
 }) {
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [files, setFiles] = useState(initialFiles);
@@ -154,8 +158,10 @@ export function AdminMediaLibrary({
     initialTruncated ? "নিরাপত্তার সীমায় সর্বশেষ ২,০০০টি ছবি দেখানো হয়েছে।" : "",
   );
   const [products, setProducts] = useState<MediaProduct[]>([]);
-  const [productsLoading, setProductsLoading] = useState(true);
-  const [productsError, setProductsError] = useState("");
+  const [productsLoading, setProductsLoading] = useState(canManageProducts);
+  const [productsError, setProductsError] = useState(
+    canManageProducts ? "" : "প্রোডাক্ট পরিবর্তনের অনুমতি নেই (manage_products প্রয়োজন)।",
+  );
   const [useSlugNames, setUseSlugNames] = useState(true);
   const [compressImages, setCompressImages] = useState(false);
   const [compressMissingImage, setCompressMissingImage] = useState(false);
@@ -199,6 +205,12 @@ export function AdminMediaLibrary({
   }
 
   async function refreshProducts() {
+    if (!canManageProducts) {
+      setProducts([]);
+      setProductsLoading(false);
+      setProductsError("প্রোডাক্ট পরিবর্তনের অনুমতি নেই (manage_products প্রয়োজন)।");
+      return;
+    }
     setProductsLoading(true);
     setProductsError("");
     try {
@@ -213,6 +225,7 @@ export function AdminMediaLibrary({
   }
 
   useEffect(() => {
+    if (!canManageProducts) return;
     let active = true;
     loadMediaProducts()
       .then((loadedProducts) => {
@@ -231,7 +244,7 @@ export function AdminMediaLibrary({
     return () => {
       active = false;
     };
-  }, []);
+  }, [canManageProducts]);
 
   async function uploadFiles(selectedFiles: File[]) {
     if (busy || selectedFiles.length === 0) return;
@@ -265,11 +278,26 @@ export function AdminMediaLibrary({
 
       updateItem({ status: "uploading" });
       try {
-        const blob = compressImages ? await compressAsWebp(file) : file;
+        let blob: Blob = file;
+        let extension = imageExtension(mimeType);
+        let compressionNote: string | undefined;
+        if (compressImages) {
+          try {
+            const compressed = await compressAsWebp(file);
+            if (compressed.size > MAX_FILE_SIZE) {
+              throw new Error("Compressed image exceeds the 5 MB limit.");
+            }
+            blob = compressed;
+            extension = "webp";
+          } catch {
+            blob = file;
+            extension = imageExtension(mimeType);
+            compressionNote = "WebP compression failed; uploaded original format.";
+          }
+        }
         if (blob.size > MAX_FILE_SIZE) {
           throw new Error("প্রস্তুত ছবিটির আকার ৫ MB-এর বেশি।");
         }
-        const extension = compressImages ? "webp" : imageExtension(mimeType);
         const baseName = useSlugNames ? sanitizeMediaFilename(file.name) : crypto.randomUUID();
         let candidate = uniqueMediaFilename(baseName, extension, existingNames);
         let uploaded = false;
@@ -289,7 +317,7 @@ export function AdminMediaLibrary({
               );
               uploaded = true;
               existingNames.push(candidate);
-              updateItem({ status: "success", progress: 100 });
+              updateItem({ status: "success", progress: 100, note: compressionNote });
               break;
             } catch (uploadError) {
               if (!(uploadError instanceof UploadRequestError) || uploadError.status !== 409) {
@@ -379,6 +407,7 @@ export function AdminMediaLibrary({
       }] : [];
     }),
   ];
+  const assignmentValidation = validateUniqueMediaAssignments(assignments);
   const quickValidation = validateQuickAssignMappings(
     assignments.filter(({ matchType }) => matchType === "quick"),
     products,
@@ -386,6 +415,16 @@ export function AdminMediaLibrary({
 
   async function confirmAssignments() {
     if (busy || assignments.length === 0) return;
+    if (!assignmentValidation.valid) {
+      setMessage(
+        assignmentValidation.reason === "duplicate-file"
+          ? "একই ছবি একাধিক বইয়ের জন্য নির্বাচিত হয়েছে। প্রতিটি ছবির জন্য একটিই বই বাছুন।"
+          : assignmentValidation.reason === "duplicate-product"
+            ? "একই বইয়ের জন্য একাধিক ছবি নির্বাচিত হয়েছে। প্রতিটি বইয়ের জন্য একটি ছবি বাছুন।"
+            : "নির্বাচিত অ্যাসাইনমেন্ট যাচাই করা যায়নি।",
+      );
+      return;
+    }
     setBusy(true);
     setMessage("");
     let updatedAny = false;
@@ -432,13 +471,18 @@ export function AdminMediaLibrary({
       await deleteMediaFile(
         deleteDialog.file.name,
         true,
-        deleteDialog.references.length > 0,
+        deleteDialog.references.map(({ id }) => id),
       );
       setMessage("ছবিটি মুছে ফেলা হয়েছে।");
       setDeleteDialog(null);
       await reload();
     } catch (error) {
-      setMessage(messageFromError(error, "ছবিটি মুছে ফেলা যায়নি।"));
+      const errorMessage = messageFromError(error, "ছবিটি মুছে ফেলা যায়নি।");
+      setMessage(errorMessage);
+      if (errorMessage.includes("ব্যবহার বদলেছে") || errorMessage.includes("reference list")) {
+        setDeleteDialog(null);
+        await reload();
+      }
     } finally {
       setBusy(false);
     }
@@ -454,19 +498,37 @@ export function AdminMediaLibrary({
         const response = await fetch(getPublicUrl(pendingImage.name));
         if (!response.ok) throw new Error("গ্যালারির ছবিটি ডাউনলোড করা যায়নি।");
         const sourceBlob = await response.blob();
+        if (sourceBlob.size > MAX_FILE_SIZE) {
+          throw new Error("মূল ছবিটির আকার ৫ MB-এর বেশি; নিরাপদে কপি করা যাবে না।");
+        }
         const sourceFile = new File([sourceBlob], pendingImage.name, { type: sourceBlob.type });
-        const webp = await compressAsWebp(sourceFile);
-        if (webp.size > MAX_FILE_SIZE) throw new Error("কম্প্রেস করা WebP ছবিটির আকার ৫ MB-এর বেশি।");
-        const upload = await prepareMissingBookWebpUpload(pendingBook.id);
-        await uploadWithProgress(upload.signedUrl, webp, upload.fileName, setMissingUploadProgress);
-        await setMissingBookWebpCover(pendingBook.id, upload.fileName);
+        let webp: Blob | null = null;
+        try {
+          const compressed = await compressAsWebp(sourceFile);
+          if (compressed.size > MAX_FILE_SIZE) throw new Error("Compressed image exceeds the 5 MB limit.");
+          webp = compressed;
+        } catch {
+          webp = null;
+        }
+        if (webp) {
+          const upload = await prepareMissingBookWebpUpload(pendingBook.id);
+          await uploadWithProgress(upload.signedUrl, webp, upload.fileName, setMissingUploadProgress);
+          await setMissingBookWebpCover(pendingBook.id, upload.fileName);
+        } else {
+          await copyMediaToMissingBook(pendingBook.id, pendingImage.name);
+          setMessage("WebP compression failed; original format uploaded and assigned.");
+        }
       } else {
         await copyMediaToMissingBook(pendingBook.id, pendingImage.name);
       }
       setPendingBook(null);
       setPendingImage(null);
       setMissingUploadProgress(null);
-      setMessage(`${pendingBook.title} বইয়ের কভার আপলোড ও সেট হয়েছে।`);
+      setMessage((current) =>
+        current.startsWith("WebP compression failed")
+          ? current
+          : `${pendingBook.title} বইয়ের কভার আপলোড ও সেট হয়েছে।`,
+      );
       await refreshProducts();
       await reload();
     } catch (error) {
@@ -500,14 +562,20 @@ export function AdminMediaLibrary({
           >
             URL কপি
           </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void openDeleteDialog(file)}
-            className="mt-2 min-h-11 w-full rounded-lg border border-rose-200 px-2 text-sm font-bold text-rose-700 disabled:opacity-50"
-          >
-            Delete
-          </button>
+          {canManageProducts ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void openDeleteDialog(file)}
+              className="mt-2 min-h-11 w-full rounded-lg border border-rose-200 px-2 text-sm font-bold text-rose-700 disabled:opacity-50"
+            >
+              Delete
+            </button>
+          ) : (
+            <p className="mt-2 text-xs leading-5 text-slate-500">
+              Delete-এর reference যাচাইয়ে manage_products প্রয়োজন।
+            </p>
+          )}
         </div>
       </article>
     );
@@ -587,6 +655,7 @@ export function AdminMediaLibrary({
                       <progress className="mt-2 h-2 w-full" max={100} value={item.progress} aria-label={`${item.name} upload progress`} />
                     )}
                     {item.error && <p className="mt-1 break-words text-sm text-rose-700">{item.error}</p>}
+                    {item.note && <p className="mt-1 break-words text-xs text-amber-800">{item.note}</p>}
                   </div>
                 ))}
               </div>
@@ -609,17 +678,33 @@ export function AdminMediaLibrary({
           <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="text-lg font-extrabold">Preview → Confirm</h2>
-              <p className="mt-1 text-sm leading-6 text-slate-600">শুধু `product-images/catalog/`-এর ছবি; exact slug match, case-insensitive।</p>
+              <p className="mt-1 text-sm leading-6 text-slate-600">শুধু <code>product-images/catalog/</code>-এর ছবি; exact slug match, case-insensitive।</p>
             </div>
             <button
               type="button"
-              disabled={busy || assignments.length === 0 || !quickValidation.valid}
+              disabled={busy || assignments.length === 0 || !quickValidation.valid || !assignmentValidation.valid}
               onClick={() => void confirmAssignments()}
               className="min-h-11 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white disabled:opacity-50"
             >
               Confirm ({assignments.length})
             </button>
           </div>
+          {!canManageProducts && (
+            <p role="alert" className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+              প্রোডাক্ট পরিবর্তনের অনুমতি নেই (manage_products প্রয়োজন)। Media Library-তে ছবি আপলোড করতে পারবেন।
+            </p>
+          )}
+          {canManageProducts && !assignmentValidation.valid && assignments.length > 0 && (
+            <p role="alert" className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+              {assignmentValidation.reason === "duplicate-file"
+                ? "একই ছবি একাধিক বইয়ের জন্য নির্বাচিত হয়েছে। প্রতিটি ছবির জন্য একটিই বই বাছুন।"
+                : assignmentValidation.reason === "duplicate-product"
+                  ? "একই বইয়ের জন্য একাধিক ছবি নির্বাচিত হয়েছে। প্রতিটি বইয়ের জন্য একটি ছবি বাছুন।"
+                  : "নির্বাচিত অ্যাসাইনমেন্ট যাচাই করা যায়নি।"}
+            </p>
+          )}
+          {canManageProducts && (
+          <>
           {productsLoading && <p role="status" className="mt-4 text-sm text-slate-600">বই ও পণ্যের তালিকা লোড হচ্ছে…</p>}
           {productsError && <p role="alert" className="mt-4 break-words rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{productsError}</p>}
           {!productsLoading && !productsError && (
@@ -699,6 +784,8 @@ export function AdminMediaLibrary({
               )}
             </div>
           )}
+          </>
+          )}
         </section>
       )}
 
@@ -718,6 +805,13 @@ export function AdminMediaLibrary({
               className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm sm:w-64"
             />
           </div>
+          {!canManageProducts && (
+            <p role="alert" className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+              প্রোডাক্ট পরিবর্তনের অনুমতি নেই (manage_products প্রয়োজন)। Media Library-তে ছবি আপলোড করতে পারবেন।
+            </p>
+          )}
+          {canManageProducts && (
+          <>
           {productsLoading && <p role="status" className="mt-4 text-sm text-slate-600">বইয়ের তালিকা লোড হচ্ছে…</p>}
           {productsError && <p role="alert" className="mt-4 break-words rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{productsError}</p>}
           {!productsLoading && !productsError && (
@@ -740,6 +834,8 @@ export function AdminMediaLibrary({
               ))}
               {missingBooks.length === 0 && <p className="rounded-xl border border-dashed p-6 text-center text-sm text-slate-500">কভারবিহীন বই পাওয়া যায়নি।</p>}
             </div>
+          )}
+          </>
           )}
         </section>
       )}
