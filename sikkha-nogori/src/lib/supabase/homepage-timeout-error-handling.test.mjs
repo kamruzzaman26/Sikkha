@@ -121,10 +121,9 @@ test("homepage loader catch blocks report errors while retaining safe defaults",
 import ts from "typescript";
 
 function extractRuntimeFunction(source, name) {
-  const asyncMarker = "export async function " + name;
-  const syncMarker = "export function " + name;
-  const asyncStart = source.indexOf(asyncMarker);
-  const start = asyncStart >= 0 ? asyncStart : source.indexOf(syncMarker);
+  const markers = ["export async function ", "async function ", "export function ", "function "];
+  const matches = markers.map((marker) => source.indexOf(marker + name)).filter((index) => index >= 0);
+  const start = matches.length ? Math.min(...matches) : -1;
   assert.notEqual(start, -1);
   const open = source.indexOf("{", start);
   let depth = 0, quote = "", escaped = false;
