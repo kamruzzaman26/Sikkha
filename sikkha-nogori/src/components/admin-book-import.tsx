@@ -44,6 +44,8 @@ export function AdminBookImport({ language = "bn" }: { language?: AdminProductsL
   const [validating, setValidating] = useState(false);
   const [importing, setImporting] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [createMissing, setCreateMissing] = useState(false);
+  const [newCategories, setNewCategories] = useState<string[]>([]);
   const busy = loadingFile || validating || importing;
 
   async function prepareFile(file?: File) {
@@ -94,7 +96,7 @@ export function AdminBookImport({ language = "bn" }: { language?: AdminProductsL
     if (busy || !csvText) return;
     setValidating(true); setError(""); setReport(null); setRows([]);
     try {
-      const result = await previewBookImport(csvText); setRows(result.rows);
+      const result = await previewBookImport(csvText, createMissing); setRows(result.rows); setNewCategories(result.newCategories ?? []);
       if (result.error) setError(bn ? "প্রিভিউ যাচাই সম্পন্ন হয়নি। ফাইলের তথ্য সংশোধন করে আবার চেষ্টা করুন।" : "Preview validation could not be completed. Correct the file and try again.");
     } catch { setError(bn ? "ফাইল যাচাই করা যায়নি। আবার চেষ্টা করুন।" : "File validation failed. Please try again."); }
     finally { setValidating(false); }
@@ -104,7 +106,7 @@ export function AdminBookImport({ language = "bn" }: { language?: AdminProductsL
     const readyCount = rows.filter((row) => row.status === "ready").length;
     if (!window.confirm(t("Confirm import of {count} validated products?").replace("{count}", String(readyCount)))) return;
     setImporting(true); setError("");
-    try { const result = await confirmBookImport(csvText); setRows(result.rows); setReport(result); if (result.error) setError(bn ? "কিছু সারি ইমপোর্ট হয়নি। রিপোর্ট পর্যালোচনা করুন।" : "Some rows could not be imported. Review the report."); }
+    try { const result = await confirmBookImport(csvText, createMissing); setRows(result.rows); setNewCategories(result.newCategories ?? []); setReport(result); if (result.error) setError(bn ? "কিছু সারি ইমপোর্ট হয়নি। রিপোর্ট পর্যালোচনা করুন।" : "Some rows could not be imported. Review the report."); }
     catch { setError(bn ? "ইমপোর্ট সম্পন্ন করা যায়নি। অবস্থা অনিশ্চিত হলে আবার Preview চালান।" : "Import could not be completed. If any row status is uncertain, run the preview again."); }
     finally { setImporting(false); }
   }
@@ -118,7 +120,7 @@ export function AdminBookImport({ language = "bn" }: { language?: AdminProductsL
         <li>{bn ? "একই JSON ফাইলে Direct Sale ও Affiliate—দুই ধরনের পণ্য রাখা যাবে। Direct Sale-এর জন্য" : "A single JSON file may contain both Direct Sale and Affiliate products. For Direct Sale use"} <code className="rounded bg-white px-1.5 py-0.5">sales_type=direct</code> {bn ? "ও" : "and"} <code className="rounded bg-white px-1.5 py-0.5">affiliate_url</code> {bn ? "ফাঁকা রাখুন; Affiliate-এর জন্য" : "empty; for Affiliate use"} <code className="rounded bg-white px-1.5 py-0.5">sales_type=affiliate</code> {bn ? "ও অনুমোদিত HTTPS partner URL দিন।" : "with an approved HTTPS partner URL."}</li>
         <li>{bn ? "পুরোনো" : "Legacy"} <code className="rounded bg-white px-1.5 py-0.5">book_name</code>, <code className="rounded bg-white px-1.5 py-0.5">affiliate_url</code>, <code className="rounded bg-white px-1.5 py-0.5">image_url</code> {bn ? "JSON রেকর্ডও সমর্থিত; JSON array অথবা products/items wrapper ব্যবহার করা যাবে।" : "JSON records remain supported; use a JSON array or products/items wrapper."} <code className="rounded bg-white px-1.5 py-0.5">author_names</code>, <code className="rounded bg-white px-1.5 py-0.5">instructor_names</code> {bn ? "ও" : "and"} <code className="rounded bg-white px-1.5 py-0.5">category_paths</code> {bn ? "অ্যারে দিলে | দিয়ে যুক্ত হবে।" : "arrays are joined with |."}</li>
         <li>{bn ? "Bestseller flag শুধু draft curated তালিকায় যোগ করে; বিক্রির র‍্যাঙ্কিং যাচাই করে না।" : "The bestseller flag adds to a draft curated list; it does not verify sales rankings."} <code className="rounded bg-white px-1.5 py-0.5">bestseller</code></li>
-        <li>{bn ? "ক্যাটাগরি আগে থেকেই Catalog Entities-এ থাকতে হবে; সব ইমপোর্ট করা পণ্য প্রথমে unpublished draft হিসেবে সংরক্ষিত হবে।" : "Categories must already exist in Catalog Entities; all imported products are initially saved as unpublished drafts."}</li>
+        <li>{bn ? "ক্যাটাগরি Catalog Entities-এ থাকতে হবে (শেষ নাম বা পুরো পথ দুটোই চলবে), না থাকলে নিচের অপশন টিক দিয়ে নতুন তৈরি করতে পারবেন; সব ইমপোর্ট করা পণ্য প্রথমে unpublished draft হিসেবে সংরক্ষিত হবে।" : "Categories must already exist in Catalog Entities (a leaf name or full path works) unless you tick the option below to create missing ones; all imported products are initially saved as unpublished drafts."}</li>
       </ul>
     </details>
     <div className="mt-3"><a href="/templates/smart-catalog-import-template.csv" download className="inline-flex min-h-10 items-center rounded-lg border border-emerald-200 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">{t("Download CSV Template")}</a><p className="mt-1 text-xs text-slate-500">{t("Open in Excel or Google Sheets to save as .xlsx")}</p></div>
@@ -131,7 +133,9 @@ export function AdminBookImport({ language = "bn" }: { language?: AdminProductsL
       {selectedFile && !error && <p className="mt-3 text-xs font-medium text-emerald-800" aria-live="polite">{selectedFile.name} · {(selectedFile.size / 1024).toFixed(1)} KB</p>}
       {error && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{bn ? "ফাইল বাতিল:" : "File rejected:"} {error}</p>}
     </div>
+    <label className="mt-4 flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" checked={createMissing} disabled={busy} onChange={(event) => { setCreateMissing(event.target.checked); setNewCategories([]); }} className="mt-1 size-4" /><span>{bn ? "যে ক্যাটাগরি নেই সেগুলো ইমপোর্টের সময় স্বয়ংক্রিয়ভাবে তৈরি করুন (সক্রিয়, প্রয়োজনে পরে Categories থেকে সরান)" : "Create missing categories automatically during import (active; move them later from Categories)"}</span></label>
     <button type="button" disabled={busy || !csvText} onClick={handlePreview} className="mt-4 min-h-11 rounded-lg bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50">{loadingFile ? t("Loading file…") : validating ? t("Validating…") : importing ? (bn ? "ইমপোর্ট হচ্ছে…" : "Importing…") : t("Preview & Validate")}</button>
+    {newCategories.length > 0 && <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"><p className="font-semibold">{report ? (bn ? "নতুন তৈরি হওয়া ক্যাটাগরি:" : "Categories created:") : (bn ? "ইমপোর্টের সময় এই নতুন ক্যাটাগরিগুলো তৈরি হবে:" : "These new categories will be created on import:")}</p><ul className="mt-1 list-inside list-disc">{newCategories.map((path) => <li key={path}>{path}</li>)}</ul></div>}
     {report?.rows.length ? <Summary rows={report.rows} bn={bn} /> : null}
     {rows.length > 0 && <ImportRows rows={rows} bn={bn} language={language} />}
     {rows.some((row) => row.status === "ready") && !report && !error && <button type="button" disabled={busy} onClick={handleConfirm} className="mt-5 min-h-11 rounded-lg bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-900 disabled:opacity-50">{importing ? (bn ? "ইমপোর্ট হচ্ছে…" : "Importing…") : (bn ? "প্রস্তুত সারিগুলো ইমপোর্ট নিশ্চিত করুন" : "Confirm Import of Valid Rows")}</button>}

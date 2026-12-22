@@ -3,7 +3,9 @@
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { prepareBookImportCsv } from "@/lib/book-import-csv.mjs";
-import { buildCategoryPathIndex, resolveRowCategories } from "@/lib/import-category-resolution.mjs";
+import {
+  autoCategorySlug, buildCategoryPathIndex, categoryGroupForProductType, planMissingCategories, resolveRowCategories,
+} from "@/lib/import-category-resolution.mjs";
 import type { BookImportActionResult, BookImportRowResult, BookImportRowStatus } from "@/lib/book-import-types";
 import { requireAdmin } from "@/lib/supabase/admin";
 
@@ -54,7 +56,7 @@ function reasonForDatabaseCode(code: string | null): string {
   return messages[code ?? ""] ?? "এই row সংরক্ষণ করা যায়নি।";
 }
 
-async function validateRows(csvText: string, mode: "preview" | "commit"): Promise<BookImportActionResult> {
+async function validateRows(csvText: string, mode: "preview" | "commit", createMissingCategories = false): Promise<BookImportActionResult> {
   const { supabase } = await requireAdmin("admin");
   const { data: partnerDomains, error: domainsError } = await supabase
     .from("affiliate_partner_domains").select("partner, hostname");
@@ -65,22 +67,91 @@ async function validateRows(csvText: string, mode: "preview" | "commit"): Promis
   if (prepared.error) return { error: prepared.error, rows: [] };
 
   // Accept leaf names or partial paths and map them to the live full path, so categories
-  // added in the admin work immediately; unknown names are reported by name.
-  const { data: categoryRows, error: categoriesError } = await supabase
-    .from("categories").select("id, parent_id, name, category_group, is_active").limit(5000);
-  if (categoriesError || !categoryRows) {
-    console.error("Unable to load categories for import resolution; using strict paths.", categoriesError);
-  } else {
-    const categoryIndex = buildCategoryPathIndex(categoryRows);
-    for (const row of prepared.rows) {
-      if (row.status !== "ready") continue;
-      const resolution = resolveRowCategories(categoryIndex, row.productType, row.categories, row.primaryCategory);
-      if (resolution.reasons.length) {
-        row.status = "invalid";
-        row.reasons.push(...resolution.reasons);
-      } else {
+  // added in the admin work immediately. With createMissingCategories, unknown names are
+  // created (active, top level unless a full path is given) on commit and only listed on preview.
+  let newCategories: string[] = [];
+  const loadCategories = async () => {
+    const { data, error } = await supabase
+      .from("categories").select("id, parent_id, name, category_group, is_active").limit(5000);
+    if (error || !data) {
+      console.error("Unable to load categories for import resolution.", error);
+      return null;
+    }
+    return data;
+  };
+  const categoryRows = await loadCategories();
+  if (categoryRows) {
+    const originals = new Map(prepared.rows.map((row) => [row.rowNumber, { categories: [...row.categories], primary: row.primaryCategory }]));
+    const resolveAll = (rows: typeof prepared.rows, tree: NonNullable<typeof categoryRows>, allowCreate: boolean) => {
+      const index = buildCategoryPathIndex(tree);
+      const missingByGroup = new Map<string, Set<string>>();
+      const missingPerRow = new Map<number, string[]>();
+      for (const row of rows) {
+        if (row.status !== "ready") continue;
+        const original = originals.get(row.rowNumber)!;
+        const resolution = resolveRowCategories(index, row.productType, original.categories, original.primary, { allowCreate });
+        if (resolution.reasons.length) {
+          row.status = "invalid";
+          row.reasons.push(...resolution.reasons);
+          continue;
+        }
         row.categories = resolution.categories;
         row.primaryCategory = resolution.primaryCategory;
+        if (resolution.missing.length) {
+          const group = categoryGroupForProductType(row.productType);
+          const set = missingByGroup.get(group) ?? new Set<string>();
+          resolution.missing.forEach((path: string) => set.add(path));
+          missingByGroup.set(group, set);
+          missingPerRow.set(row.rowNumber, resolution.missing);
+        }
+      }
+      return { missingByGroup, missingPerRow };
+    };
+
+    const first = resolveAll(prepared.rows, categoryRows, createMissingCategories);
+    if (first.missingByGroup.size > 0) {
+      const steps: ReturnType<typeof planMissingCategories>["steps"] = [];
+      for (const [group, paths] of first.missingByGroup) {
+        const plan = planMissingCategories(categoryRows, group, [...paths]);
+        steps.push(...plan.steps);
+        plan.conflicts.forEach((conflict: { path: string; name: string }) => {
+          for (const row of prepared.rows) {
+            if (first.missingPerRow.get(row.rowNumber)?.includes(conflict.path) && row.status === "ready") {
+              row.status = "invalid";
+              row.reasons.push(`Category "${conflict.name}" নিষ্ক্রিয়; আগে সক্রিয় করুন অথবা অন্য নাম দিন।`);
+            }
+          }
+        });
+      }
+      newCategories = steps.map((step) => step.path);
+
+      if (mode === "commit") {
+        const ids = new Map<string, string>();
+        for (const step of steps) {
+          const parentId = step.parentId ?? (step.parentPath ? ids.get(`${step.group}|${step.parentPath}`) ?? null : null);
+          if (step.parentPath && !parentId) continue;
+          const slug = autoCategorySlug(step.group, createHash("sha1").update(`${step.group}|${step.path}`).digest("hex"));
+          const { data: inserted, error: insertError } = await supabase.from("categories")
+            .insert({ name: step.name, slug, parent_id: parentId, category_group: step.group, is_active: true, sort_order: 0, source: "csv-import" })
+            .select("id").maybeSingle();
+          if (insertError && insertError.code !== "23505") {
+            console.error("Unable to create an imported category.", insertError);
+            return { error: "নতুন ক্যাটাগরি তৈরি করা যায়নি। কোনো পণ্য সংরক্ষণ করা হয়নি।", rows: [], newCategories };
+          }
+          if (inserted) ids.set(`${step.group}|${step.path}`, inserted.id);
+        }
+        const refreshed = await loadCategories();
+        if (!refreshed) return { error: "ক্যাটাগরি যাচাই করা যায়নি। কোনো পণ্য সংরক্ষণ করা হয়নি।", rows: [], newCategories };
+        resolveAll(prepared.rows, refreshed, false);
+      } else {
+        // Preview: the RPC cannot see categories that do not exist yet, so leave them out of
+        // the dry run; every other check still runs.
+        for (const row of prepared.rows) {
+          const missing = first.missingPerRow.get(row.rowNumber);
+          if (!missing || row.status !== "ready") continue;
+          row.categories = row.categories.filter((path: string) => !missing.includes(path));
+          if (missing.includes(row.primaryCategory)) row.primaryCategory = "";
+        }
       }
     }
   }
@@ -92,7 +163,7 @@ async function validateRows(csvText: string, mode: "preview" | "commit"): Promis
     bestseller: row.bestseller, status: row.status as BookImportRowStatus, reasons: row.reasons,
   }));
   const candidates = prepared.rows.filter((row) => row.status === "ready");
-  if (candidates.length === 0) return { rows: resultRows };
+  if (candidates.length === 0) return { rows: resultRows, newCategories };
 
   const { data, error } = await supabase.rpc("admin_import_catalog_products", {
     p_commit: mode === "commit",
@@ -147,17 +218,17 @@ async function validateRows(csvText: string, mode: "preview" | "commit"): Promis
   }
 
   if (mode === "commit" && resultRows.some((row) => row.status === "imported")) {
-    for (const route of ["/admin","/","/books","/books/[slug]","/courses","/courses/[slug]","/products","/products/[slug]","/wishlist"]) {
+    for (const route of ["/admin","/admin/categories","/","/books","/books/[slug]","/courses","/courses/[slug]","/products","/products/[slug]","/wishlist"]) {
       if (route.includes("[slug]")) revalidatePath(route,"page");
       else revalidatePath(route);
     }
   }
-  return { rows: resultRows };
+  return { rows: resultRows, newCategories };
 }
 
-export async function previewBookImport(csvText: string): Promise<BookImportActionResult> {
-  return validateRows(csvText,"preview");
+export async function previewBookImport(csvText: string, createMissingCategories = false): Promise<BookImportActionResult> {
+  return validateRows(csvText, "preview", createMissingCategories === true);
 }
-export async function confirmBookImport(csvText: string): Promise<BookImportActionResult> {
-  return validateRows(csvText,"commit");
+export async function confirmBookImport(csvText: string, createMissingCategories = false): Promise<BookImportActionResult> {
+  return validateRows(csvText, "commit", createMissingCategories === true);
 }

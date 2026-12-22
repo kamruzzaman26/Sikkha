@@ -15,4 +15,4 @@ export type BookImportRowResult = {
   status: BookImportRowStatus;
   reasons: string[];
 };
-export type BookImportActionResult = { error?: string; rows: BookImportRowResult[] };
+export type BookImportActionResult = { error?: string; rows: BookImportRowResult[]; newCategories?: string[] };
