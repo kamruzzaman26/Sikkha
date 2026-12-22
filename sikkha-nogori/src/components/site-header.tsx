@@ -21,7 +21,7 @@ type SiteIdentity = {
 export type MenuCategory = { name: string; children: MenuCategory[] };
 export type CategoryMenu = { books: MenuCategory[]; products: MenuCategory[]; courses: MenuCategory[] };
 
-type IconName = "menu" | "search" | "heart" | "user" | "close";
+type IconName = "menu" | "search" | "heart" | "user" | "close" | "cart";
 type NavigationIconName =
   | "home"
   | "book"
@@ -77,6 +77,13 @@ function Icon({ name }: { name: IconName }) {
       return (
         <svg {...shared}>
           <path d="m6 6 12 12M18 6 6 18" />
+        </svg>
+      );
+    case "cart":
+      return (
+        <svg {...shared}>
+          <path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.4L21 8H6" />
+          <circle cx="10" cy="20" r="1" /><circle cx="18" cy="20" r="1" />
         </svg>
       );
   }
@@ -272,6 +279,21 @@ export function SiteHeader({
 
   return (
     <>
+      <div className="flex min-h-14 items-center justify-between gap-2 border-b border-emerald-100 bg-white px-3 lg:hidden">
+        <Link href="/" aria-label="Sikkha Nogori — Home" className="flex min-w-0 items-center gap-2 rounded-xl py-1 focus-visible:outline-2 focus-visible:outline-emerald-700">
+          {topBar.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={topBar.logoUrl} alt="" className="size-9 shrink-0 rounded-xl object-contain" />
+          ) : (
+            <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#006b4f] text-sm font-extrabold text-white">শি</span>
+          )}
+          <span className="min-w-0"><span className="block truncate text-sm font-extrabold leading-tight text-[#064b3b]">{topBar.brandName || "শিক্ষা নগরী"}</span><span className="block truncate text-[10px] font-medium text-slate-500">{topBar.tagline || "Sikkha Nogori"}</span></span>
+        </Link>
+        <div className="flex shrink-0 items-center gap-1">
+          <Link href="/wishlist" aria-label="Wishlist" title="Wishlist" className={iconButtonClass}><Icon name="heart" /></Link>
+          <Link href={identity ? "/dashboard/profile" : "/login"} aria-label={identity ? `অ্যাকাউন্ট: ${identity.displayName}` : "Login or account"} title="Account" className={iconButtonClass}><Icon name="user" /></Link>
+        </div>
+      </div>
       <header className="sticky top-0 z-30 border-b border-emerald-100 bg-white/95 shadow-sm backdrop-blur">
         {topBar.announcement && (
           <div className="bg-amber-100 px-4 py-2 text-center text-[13px] font-semibold text-amber-950">
@@ -295,7 +317,12 @@ export function SiteHeader({
             <nav aria-label="Top utility links" className="flex items-center gap-4 font-medium"><Link href="/account/orders" className="hover:underline">অর্ডার ট্র্যাক করুন</Link><Link href="/courses" className="hover:underline">অনলাইন কোর্স</Link><Link href="/products?category=সুপার%20স্টোর" className="hover:underline">সুপার স্টোর</Link></nav>
           </div>
         </div>
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-2 px-3 py-2 sm:px-6 lg:flex-nowrap lg:gap-5 lg:px-8">
+        <div className="mx-auto flex h-14 max-w-7xl min-w-0 items-center gap-1 px-2 sm:px-4 lg:hidden">
+          <button ref={menuButtonRef} type="button" onClick={openDrawer} aria-label="Open menu" aria-expanded={drawerOpen} aria-controls="site-navigation-drawer" className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-slate-700 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-700"><Icon name="menu" /></button>
+          <div className="min-w-0 flex-1"><SiteSearch /></div>
+          <Link href="/cart" aria-label="কার্ট" title="কার্ট" className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 focus-visible:outline-2 focus-visible:outline-emerald-700"><Icon name="cart" /><CartCount /></Link>
+        </div>
+        <div className="mx-auto hidden max-w-7xl flex-wrap items-center gap-x-2 gap-y-2 px-3 py-2 sm:px-6 lg:flex lg:flex-nowrap lg:gap-5 lg:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-1 lg:flex-none">
             <button
               ref={menuButtonRef}
