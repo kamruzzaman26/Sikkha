@@ -68,7 +68,7 @@ test("bulk import RPC independently authorizes Admins and exposes no public exec
   );
   assert.match(action, /requireAdmin\("admin"\)/);
   assert.match(action, /prepareBookImportCsv\(csvText, partnerByHostname\)/);
-  assert.match(action, /confirmBookImport[\s\S]+validateRows\(csvText,\s*"commit"\)/);
+  assert.match(action, /confirmBookImport[\s\S]+validateRows\(csvText,\s*"commit"[,)]/);
 });
 
 test("bulk import detects existing duplicates and serializes repeated requests", async () => {
