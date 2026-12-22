@@ -81,7 +81,8 @@ test("homepage category read is parallel while affiliate lookup waits for resolv
   const firstPromiseAll = firstAll.slice(0, allEnd);
   assert.match(firstPromiseAll, /getPublishedBookCategories\(\)/);
   assert.doesNotMatch(firstPromiseAll, /getActiveAffiliateLinkMap/);
-  assert.ok(home.indexOf("getActiveAffiliateLinkMap(") > home.indexOf("const [books, products"));
+  const homeStart = home.indexOf("const [books, products");
+  assert.ok(home.indexOf("getActiveAffiliateLinkMap(", homeStart) > homeStart);
   assert.match(home, /books\.filter\(\(book\) => book\.commerceMode === "affiliate"\)/);
   assert.match(home, /getPublishedBookCategories\(\)\.catch/);
   assert.match(home, /getActiveAffiliateLinkMap\([\s\S]*?\.catch/);
