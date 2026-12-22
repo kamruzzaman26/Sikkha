@@ -137,7 +137,7 @@ function extractRuntimeFunction(source, name) {
     }
     if (c === "'" || c === '"' || c === "`") { quote = c; continue; }
     if (c === "{") depth++;
-    if (c === "}" && --depth === 0) return source.slice(start, i + 1).replace(/^export\\s+/, "");
+      if (c === "}" && --depth === 0) return source.slice(start, i + 1).replace(/^export\s+/, "");
   }
   throw new Error("Unclosed function " + name);
 }
@@ -147,7 +147,7 @@ function runtimeFunction(source, name, deps) {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   }).outputText;
   const keys = Object.keys(deps);
-  return new Function(...keys, js + "\\nreturn " + name + ";")(...keys.map((key) => deps[key]));
+  return new Function(...keys, js + "\nreturn " + name + ";")(...keys.map((key) => deps[key]));
 }
 
 function mockQuery(result, rejection) {
