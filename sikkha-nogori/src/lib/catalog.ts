@@ -91,6 +91,17 @@ async function withReviewStats(products: CatalogProduct[]): Promise<CatalogProdu
   }
 }
 
+/**
+ * Stock flags and review stats read different tables and each only needs the
+ * original product ids, so they run in parallel. Each helper returns the same
+ * products in the same order, so the two results are merged by index:
+ * `in_stock` comes from the stock pass, rating fields from the review pass.
+ */
+async function withStockAndReviewStats(products: CatalogProduct[]): Promise<CatalogProduct[]> {
+  const [stocked, reviewed] = await Promise.all([withStockFlags(products), withReviewStats(products)]);
+  return products.map((_, index) => ({ ...reviewed[index], ...stocked[index] }));
+}
+
 export type BookSort =
   | "name-asc"
   | "name-desc"
@@ -402,10 +413,10 @@ export async function getPublishedBooks({
     const units = salesUnits;
     const ordered = [...data].sort((left, right) => (units.get(right.id) ?? 0) - (units.get(left.id) ?? 0));
     const pageRows = ordered.slice((page - 1) * safePageSize, page * safePageSize);
-    return { products: await withReviewStats(await withStockFlags(pageRows)), total: ordered.length };
+    return { products: await withStockAndReviewStats(pageRows), total: ordered.length };
   }
 
-  return { products: await withReviewStats(await withStockFlags(data)), total: count ?? 0 };
+  return { products: await withStockAndReviewStats(data), total: count ?? 0 };
 }
 
 export type FacetOption = { label: string; value: string };
@@ -824,6 +835,15 @@ async function getTaxonomyBookCategoryNames(
 }
 
 export async function getPublishedBookCategories(): Promise<string[] | null> {
+  try {
+    return await loadPublishedBookCategories();
+  } catch (error) {
+    console.error("Unable to load book categories; using an empty list.", error);
+    return [];
+  }
+}
+
+async function loadPublishedBookCategories(): Promise<string[] | null> {
   const supabase = createSupabasePublicServerClient();
   const taxonomyNames = await getTaxonomyBookCategoryNames(supabase);
   if (taxonomyNames.length > 0) {

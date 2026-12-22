@@ -4,6 +4,9 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { getSupabasePublicConfig } from "@/lib/supabase/env";
+import { createTimeoutFetch } from "@/lib/supabase/timeout-fetch.mjs";
+
+const PUBLIC_SERVER_FETCH_TIMEOUT_MS = 8000;
 
 export async function createSupabaseServerClient() {
   const { url, publishableKey } = getSupabasePublicConfig();
@@ -61,5 +64,6 @@ export function createSupabasePublicServerClient() {
       detectSessionInUrl: false,
       persistSession: false,
     },
+    global: { fetch: createTimeoutFetch(PUBLIC_SERVER_FETCH_TIMEOUT_MS) },
   });
 }

@@ -203,8 +203,9 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
   await connection();
   const { source } = await searchParams;
   const activeSource = source === "inhouse" || source === "partner" ? source : "all";
-  const [books, products, categories, homeSettings, homepageListings, discoveryFacets] = await Promise.all([
+  const [books, products, categories, homeSettings, homepageListings, discoveryFacets, publishedBookCategories] = await Promise.all([
     loadBooks(), loadProducts(), loadCategoryTiles(), loadHomeConfig(), getHomepageListings().catch(() => [] as Listing[]), getBookFacets(),
+    getPublishedBookCategories(),
   ]);
   const merchandisingProductIds = new Set(homepageListings.flatMap((listing) => listing.products.map((product) => product.id)));
   const unfeaturedProducts = products.filter((product) => !merchandisingProductIds.has(product.id));
@@ -226,7 +227,7 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
     .filter((book) => !dealSlugs.has(book.slug) && !arrivalSlugs.has(book.slug))
     .filter((book) => activeSource === "inhouse" ? book.commerceMode === "direct" : activeSource === "partner" ? book.commerceMode === "affiliate" : true)
     .slice(0, 12);
-  const popularBookCategories = (await getPublishedBookCategories()) ?? [];
+  const popularBookCategories = publishedBookCategories ?? [];
   // Topic rail and collection blocks: categories that actually have books, with real covers.
   const topics = popularBookCategories
     .map((category) => ({ category, books: books.filter((book) => book.category === category && !dealSlugs.has(book.slug) && !arrivalSlugs.has(book.slug)) }))

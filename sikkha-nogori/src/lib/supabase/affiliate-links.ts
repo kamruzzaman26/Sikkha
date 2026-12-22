@@ -49,26 +49,31 @@ export async function getActiveAffiliateLinkMap(
     return {};
   }
 
-  const supabase = createSupabasePublicServerClient();
-  const { data, error } = await supabase
-    .from("affiliate_links")
-    .select("id, url, partner, products!inner(slug)")
-    .in("products.slug", productSlugs)
-    .eq("is_active", true)
-    .is("deleted_at", null)
-    .order("created_at", { ascending: false });
+  try {
+    const supabase = createSupabasePublicServerClient();
+    const { data, error } = await supabase
+      .from("affiliate_links")
+      .select("id, url, partner, products!inner(slug)")
+      .in("products.slug", productSlugs)
+      .eq("is_active", true)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false });
 
-  if (error) {
+    if (error || !data) {
+      console.error("Unable to load affiliate links for the catalog.", error);
+      return {};
+    }
+
+    const linkMap: Record<string, PublicAffiliateLink> = {};
+    for (const row of data) {
+      const product = Array.isArray(row.products) ? row.products[0] : row.products;
+      if (product && !linkMap[product.slug] && isValidExternalAffiliateUrl(row.url)) {
+        linkMap[product.slug] = { id: row.id, url: row.url, partner: row.partner };
+      }
+    }
+    return linkMap;
+  } catch (error) {
     console.error("Unable to load affiliate links for the catalog.", error);
     return {};
   }
-
-  const linkMap: Record<string, PublicAffiliateLink> = {};
-  for (const row of data) {
-    const product = Array.isArray(row.products) ? row.products[0] : row.products;
-    if (product && !linkMap[product.slug] && isValidExternalAffiliateUrl(row.url)) {
-      linkMap[product.slug] = { id: row.id, url: row.url, partner: row.partner };
-    }
-  }
-  return linkMap;
 }
