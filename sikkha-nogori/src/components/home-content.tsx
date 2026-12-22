@@ -18,6 +18,7 @@ import type { PublicAffiliateLink } from "@/lib/supabase/affiliate-links";
 import { createSupabasePublicServerClient } from "@/lib/supabase/server";
 import { connection } from "next/server";
 import { getHomeCategoryHref } from "@/lib/category-routing.mjs";
+import { logSupabaseError } from "@/lib/supabase/error-logging";
 
 const slides = [
   { title: "বই ও প্রয়োজনীয় পণ্য", text: "পড়াশোনা, জ্ঞানচর্চা ও দৈনন্দিন কেনাকাটা—এক জায়গায়", cta: "এখনই ঘুরে দেখুন", href: "/books", tone: "from-emerald-700 to-emerald-950" },
@@ -62,14 +63,20 @@ function getCategoryIcon(name: string): string {
 async function loadHomeConfig() {
   try {
     const supabase = createSupabasePublicServerClient();
-    const [{ data: home }, { data: bannerData }] = await Promise.all([
+    const [homeResult, bannerResult] = await Promise.all([
       supabase.from("site_settings").select("value").eq("key", "homepage").maybeSingle(),
       supabase.from("site_settings").select("value").eq("key", "banners").maybeSingle(),
     ]);
-    const config = (home?.value ?? {}) as HomeConfig;
-    const custom = ((bannerData?.value as { items?: Banner[] } | null)?.items ?? []).filter((item) => item.active && item.title && item.href);
+    if (homeResult.error || bannerResult.error) {
+      if (homeResult.error) logSupabaseError("Homepage settings query failed.", homeResult.error);
+      if (bannerResult.error) logSupabaseError("Homepage banners query failed.", bannerResult.error);
+      return { config: {} as HomeConfig, slides };
+    }
+    const config = (homeResult.data?.value ?? {}) as HomeConfig;
+    const custom = ((bannerResult.data?.value as { items?: Banner[] } | null)?.items ?? []).filter((item) => item.active && item.title && item.href);
     return { config, slides: custom.length ? custom : slides };
-  } catch {
+  } catch (error) {
+    logSupabaseError("Homepage settings loader failed.", error);
     return { config: {} as HomeConfig, slides };
   }
 }
@@ -85,6 +92,9 @@ async function loadCategoryTiles(): Promise<HomeCategory[]> {
       .in("category_group", ["books", "products", "electronics", "courses"])
       .order("sort_order")
       .limit(40);
+    if (error) {
+      logSupabaseError("Homepage category tiles query failed.", error);
+    }
     if (error || !data || data.length === 0) {
       return bookCategories.map((category, index) => ({
         id: category.slug,
@@ -94,7 +104,8 @@ async function loadCategoryTiles(): Promise<HomeCategory[]> {
       }));
     }
     return data as HomeCategory[];
-  } catch {
+  } catch (error) {
+    logSupabaseError("Homepage category tiles loader failed.", error);
     return [];
   }
 }
@@ -104,7 +115,7 @@ async function loadBooks(): Promise<Book[]> {
     const page = await getPublishedBooks({ page: 1, query: "", sort: "newest", pageSize: 24 });
     return page ? page.products.map(toCatalogBook) : [];
   } catch (error) {
-    console.error("Unable to load books for the home page.", error);
+    logSupabaseError("Homepage books loader failed.", error);
     return [];
   }
 }
@@ -114,7 +125,7 @@ async function loadProducts(): Promise<CatalogProduct[]> {
     const page = await getPublishedProducts({ page: 1, query: "", sort: "name-asc" });
     return page?.products ?? [];
   } catch (error) {
-    console.error("Unable to load products for the home page.", error);
+    logSupabaseError("Homepage products loader failed.", error);
     return [];
   }
 }
@@ -203,15 +214,32 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
   await connection();
   const { source } = await searchParams;
   const activeSource = source === "inhouse" || source === "partner" ? source : "all";
-  const [books, products, categories, homeSettings, homepageListings, discoveryFacets] = await Promise.all([
-    loadBooks(), loadProducts(), loadCategoryTiles(), loadHomeConfig(), getHomepageListings().catch(() => [] as Listing[]), getBookFacets(),
+  const [books, products, categories, homeSettings, homepageListings, discoveryFacets, popularBookCategories] = await Promise.all([
+    loadBooks(),
+    loadProducts(),
+    loadCategoryTiles(),
+    loadHomeConfig(),
+    getHomepageListings().catch((error) => {
+      logSupabaseError("Homepage listings caller failed.", error);
+      return [] as Listing[];
+    }),
+    getBookFacets(),
+    getPublishedBookCategories().catch((error) => {
+      logSupabaseError("Homepage book categories caller failed.", error);
+      return [] as string[];
+    }),
   ]);
   const merchandisingProductIds = new Set(homepageListings.flatMap((listing) => listing.products.map((product) => product.id)));
   const unfeaturedProducts = products.filter((product) => !merchandisingProductIds.has(product.id));
   const { config } = homeSettings;
   const heroTitle = typeof config.hero_title === "string" ? config.hero_title.trim() : "";
   const heroText = typeof config.hero_text === "string" ? config.hero_text.trim() : "";
-  const linkMap = await getActiveAffiliateLinkMap(books.filter((book) => book.commerceMode === "affiliate").map((book) => book.slug));
+  const linkMap = await getActiveAffiliateLinkMap(
+    books.filter((book) => book.commerceMode === "affiliate").map((book) => book.slug),
+  ).catch((error) => {
+    logSupabaseError("Homepage affiliate-link map caller failed.", error);
+    return {} as Record<string, PublicAffiliateLink>;
+  });
   const deals = books
     .map((book) => ({ book, savings: getSavings(book.price, book.listPrice) }))
     .filter((item) => item.savings !== null)
@@ -226,7 +254,6 @@ export default async function HomeContent({ searchParams }: { searchParams: Prom
     .filter((book) => !dealSlugs.has(book.slug) && !arrivalSlugs.has(book.slug))
     .filter((book) => activeSource === "inhouse" ? book.commerceMode === "direct" : activeSource === "partner" ? book.commerceMode === "affiliate" : true)
     .slice(0, 12);
-  const popularBookCategories = (await getPublishedBookCategories()) ?? [];
   // Topic rail and collection blocks: categories that actually have books, with real covers.
   const topics = popularBookCategories
     .map((category) => ({ category, books: books.filter((book) => book.category === category && !dealSlugs.has(book.slug) && !arrivalSlugs.has(book.slug)) }))
