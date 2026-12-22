@@ -25,7 +25,7 @@ test("public Supabase client configures an 8000ms timeout and timeout fetch pres
   assert.equal(observedSignal.aborted, true);
 });
 
-test("timeout fetch aborts a request when its timeout expires", async () => {
+test("timeout fetch rejects with a TimeoutError when its timeout expires", async () => {
   let observedSignal;
   const fetcher = createTimeoutFetch((_input, init) => {
     observedSignal = init.signal;
@@ -35,11 +35,29 @@ test("timeout fetch aborts a request when its timeout expires", async () => {
   }, 15);
   const keepAlive = setTimeout(() => {}, 100);
   try {
-    await assert.rejects(fetcher("https://example.test"), /timeout|timed out/i);
+    await assert.rejects(fetcher("https://example.test"), (error) => {
+      assert.equal(error.name, "TimeoutError");
+      assert.ok(error instanceof DOMException);
+      return true;
+    });
   } finally {
     clearTimeout(keepAlive);
   }
   assert.equal(observedSignal.aborted, true);
+});
+
+test("timeout fetch preserves a caller AbortError separately from its timeout", async () => {
+  const caller = new AbortController();
+  const fetcher = createTimeoutFetch((_input, init) => new Promise((_resolve, reject) => {
+    init.signal.addEventListener("abort", () => reject(init.signal.reason), { once: true });
+  }), 1000);
+  const request = fetcher("https://example.test", { signal: caller.signal });
+  caller.abort(new DOMException("Caller cancelled", "AbortError"));
+  await assert.rejects(request, (error) => {
+    assert.equal(error.name, "AbortError");
+    assert.ok(error instanceof DOMException);
+    return true;
+  });
 });
 
 test("book category and affiliate map loaders log failures and return safe fallbacks", async () => {
@@ -236,18 +254,20 @@ test("runtime mocks: getBookFacets logs each query error and rejection then retu
 
 test("runtime mocks: getHomepageListings logs query error and rejection", async () => {
   const source = await read("../merchandising.ts");
-  const make = (client) => runtimeFunction(source, "getHomepageListings", {
+  const make = (client, calls) => runtimeFunction(source, "getHomepageListings", {
     createSupabasePublicServerClient: client,
-    logSupabaseError: (context, error) => console.error(context, { code: error.code, message: error.message }),
+    logSupabaseError: (context, error) => calls.push([context, error]),
   });
-  const a = await withCapturedErrors(() => make(() => ({ from: (table) => mockQuery(
+  const queryCalls = [];
+  const a = await make(() => ({ from: (table) => mockQuery(
     table === "collections" ? { data: null, error: { code: "42501", message: "denied" } } : { data: [], error: null }
-  ) }))());
-  assert.deepEqual(a.value, []);
-  assert.ok(a.calls.some(([context]) => context.includes("collections query failed")));
-  const b = await withCapturedErrors(() => make(() => { throw new Error("timeout"); })());
-  assert.deepEqual(b.value, []);
-  assert.ok(b.calls.some(([context]) => context.includes("loader failed")));
+  ) }), queryCalls)();
+  assert.deepEqual(a, []);
+  assert.ok(queryCalls.some(([context]) => String(context).toLowerCase().includes("collections query failed")), JSON.stringify(queryCalls));
+  const rejectionCalls = [];
+  const b = await make(() => { throw new Error("timeout"); }, rejectionCalls)();
+  assert.deepEqual(b, []);
+  assert.ok(rejectionCalls.some(([context]) => String(context).toLowerCase().includes("loader failed")), JSON.stringify(rejectionCalls));
 });
 
 test("runtime logger emits only context, code/status and message", async () => {
