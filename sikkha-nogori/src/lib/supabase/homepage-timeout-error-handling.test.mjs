@@ -33,7 +33,12 @@ test("timeout fetch aborts a request when its timeout expires", async () => {
       init.signal.addEventListener("abort", () => reject(init.signal.reason), { once: true });
     });
   }, 15);
-  await assert.rejects(fetcher("https://example.test"), /timeout|timed out/i);
+  const keepAlive = setTimeout(() => {}, 100);
+  try {
+    await assert.rejects(fetcher("https://example.test"), /timeout|timed out/i);
+  } finally {
+    clearTimeout(keepAlive);
+  }
   assert.equal(observedSignal.aborted, true);
 });
 
