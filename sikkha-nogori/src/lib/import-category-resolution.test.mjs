@@ -62,3 +62,36 @@ test("row resolution rewrites categories and primary, and lists problems by name
   const wrongGroup = resolveRowCategories(index, "stationery", ["ইসলামি আদর্শ ও মতবাদ"], "");
   assert.equal(wrongGroup.reasons.length, 1);
 });
+
+import { autoCategorySlug, planMissingCategories } from "./import-category-resolution.mjs";
+
+test("allowCreate keeps unknown names as paths to create instead of failing", () => {
+  const result = resolveRowCategories(index, "book", ["ইসলামি আদর্শ ও মতবাদ", "থ্রিলার"], "থ্রিলার", { allowCreate: true });
+  assert.deepEqual(result.reasons, []);
+  assert.deepEqual(result.missing, ["থ্রিলার"]);
+  assert.equal(result.primaryCategory, "থ্রিলার");
+  assert.equal(result.categories.length, 2);
+});
+
+test("plans parents before children and reuses existing parents", () => {
+  const plan = planMissingCategories(categories, "books", ["থ্রিলার", "ধর্মীয় বই › ইসলামি বই › নতুন বিষয়", "নতুন মূল › উপশাখা", "থ্রিলার"]);
+  assert.deepEqual(plan.conflicts, []);
+  const byPath = Object.fromEntries(plan.steps.map((step) => [step.path, step]));
+  assert.equal(byPath["থ্রিলার"].parentPath, null);
+  assert.equal(byPath["থ্রিলার"].parentId, null);
+  assert.equal(byPath["ধর্মীয় বই › ইসলামি বই › নতুন বিষয়"].parentId, "2");
+  assert.equal(byPath["নতুন মূল › উপশাখা"].parentPath, "নতুন মূল");
+  const order = plan.steps.map((step) => step.path);
+  assert.ok(order.indexOf("নতুন মূল") < order.indexOf("নতুন মূল › উপশাখা"));
+  assert.equal(plan.steps.length, 4);
+});
+
+test("a path through an inactive category is reported as a conflict", () => {
+  const plan = planMissingCategories(categories, "books", ["উপন্যাস › নতুন"]);
+  assert.equal(plan.steps.length, 0);
+  assert.deepEqual(plan.conflicts, [{ path: "উপন্যাস › নতুন", name: "উপন্যাস" }]);
+});
+
+test("auto slugs are valid slugs", () => {
+  assert.match(autoCategorySlug("books", "ab12cd34ef56ab12cd34"), /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+});

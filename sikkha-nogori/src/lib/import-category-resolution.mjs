@@ -64,22 +64,77 @@ export function resolveCategory(index, group, value) {
   return { status: "missing", input: wanted };
 }
 
-/** Resolves a row's category_paths and primary_category; returns Bengali reasons for problems. */
-export function resolveRowCategories(index, productType, categories, primaryCategory) {
+/**
+ * Resolves a row's category_paths and primary_category; returns Bengali reasons for problems.
+ * With `allowCreate`, unknown names are not errors: they are returned in `missing` (as the
+ * path to create) and kept in `categories` so the caller can create them first.
+ */
+export function resolveRowCategories(index, productType, categories, primaryCategory, { allowCreate = false } = {}) {
   const group = categoryGroupForProductType(productType);
   const reasons = [];
   const resolved = [];
+  const missing = [];
   for (const name of categories) {
     const result = resolveCategory(index, group, name);
     if (result.status === "exact" || result.status === "resolved") resolved.push(result.path);
     else if (result.status === "ambiguous") reasons.push(`Category "${result.input}" একাধিক জায়গায় আছে, পুরো পথ লিখুন: ${result.candidates.join("; ")}।`);
-    else reasons.push(`Category "${result.input}" পাওয়া যায়নি। Catalog Entities-এ আগে যোগ করুন (পণ্যের ধরন অনুযায়ী গ্রুপ: ${group})।`);
+    else if (allowCreate && result.input) {
+      resolved.push(result.input);
+      missing.push(result.input);
+    } else reasons.push(`Category "${result.input}" পাওয়া যায়নি। Catalog Entities-এ আগে যোগ করুন (পণ্যের ধরন অনুযায়ী গ্রুপ: ${group})।`);
   }
   let primary = primaryCategory;
   if (!reasons.length && primaryCategory) {
     const result = resolveCategory(index, group, primaryCategory);
-    if ((result.status === "exact" || result.status === "resolved") && resolved.includes(result.path)) primary = result.path;
+    const candidate = result.status === "exact" || result.status === "resolved" ? result.path
+      : allowCreate && result.status === "missing" ? result.input : null;
+    if (candidate && resolved.includes(candidate)) primary = candidate;
     else reasons.push("primary_category অবশ্যই category_paths-এর একটি হতে হবে।");
   }
-  return { categories: resolved, primaryCategory: primary, reasons };
+  return { categories: resolved, primaryCategory: primary, reasons, missing };
+}
+
+/**
+ * Plans which categories must be created for the given paths in one group. Parents are
+ * created before children; a path that runs through an inactive category is a conflict.
+ * @returns {{steps: Array<{group:string,path:string,name:string,parentPath:string|null,parentId:string|null}>, conflicts: Array<{path:string,name:string}>}}
+ */
+export function planMissingCategories(categories, group, paths) {
+  const children = new Map();
+  for (const category of categories) {
+    if (category.category_group !== group) continue;
+    const key = `${category.parent_id ?? ""}\u0000${String(category.name ?? "").trim()}`;
+    if (!children.has(key)) children.set(key, category);
+  }
+  const steps = new Map();
+  const conflicts = [];
+  for (const rawPath of paths) {
+    const segments = normalizeCategoryText(rawPath).split(SEPARATOR).filter(Boolean);
+    let parentId = null; // id of the last category that already exists
+    let parentPath = null; // path of the last category this plan will create
+    let accumulated = "";
+    for (const name of segments) {
+      accumulated = accumulated ? `${accumulated}${SEPARATOR}${name}` : name;
+      if (parentPath === null) {
+        const existing = children.get(`${parentId ?? ""}\u0000${name}`);
+        if (existing) {
+          if (!existing.is_active) {
+            conflicts.push({ path: rawPath, name });
+            break;
+          }
+          parentId = existing.id;
+          continue;
+        }
+      }
+      if (!steps.has(accumulated)) steps.set(accumulated, { group, path: accumulated, name, parentPath, parentId: parentPath === null ? parentId : null });
+      parentPath = accumulated;
+    }
+  }
+  const ordered = [...steps.values()].sort((a, b) => a.path.split(SEPARATOR).length - b.path.split(SEPARATOR).length);
+  return { steps: ordered, conflicts };
+}
+
+/** Deterministic, valid slug for an auto-created category. */
+export function autoCategorySlug(group, digestHex) {
+  return `cat-${group}-${digestHex.slice(0, 16)}`;
 }
