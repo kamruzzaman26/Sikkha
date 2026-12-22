@@ -117,3 +117,144 @@ test("homepage loader catch blocks report errors while retaining safe defaults",
   assert.match(home, /Homepage listings caller failed\./);
   assert.match(home, /Homepage book categories caller failed\./);
 });
+
+import ts from "typescript";
+
+function extractRuntimeFunction(source, name) {
+  const start = source.indexOf("export async function " + name);
+  assert.notEqual(start, -1);
+  const open = source.indexOf("{", start);
+  let depth = 0, quote = "", escaped = false;
+  for (let i = open; i < source.length; i++) {
+    const c = source[i];
+    if (quote) {
+      if (escaped) escaped = false;
+      else if (c === "\\") escaped = true;
+      else if (c === quote) quote = "";
+      continue;
+    }
+    if (c === "'" || c === '"' || c === "`") { quote = c; continue; }
+    if (c === "{") depth++;
+    if (c === "}" && --depth === 0) return source.slice(start, i + 1).replace(/^export\\s+/, "");
+  }
+  throw new Error("Unclosed function " + name);
+}
+
+function runtimeFunction(source, name, deps) {
+  const js = ts.transpileModule(extractRuntimeFunction(source, name), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
+  }).outputText;
+  const keys = Object.keys(deps);
+  return new Function(...keys, js + "\\nreturn " + name + ";")(...keys.map((key) => deps[key]));
+}
+
+function mockQuery(result, rejection) {
+  const query = {
+    select() { return this; }, eq() { return this; }, is() { return this; },
+    not() { return this; }, in() { return this; }, order() { return this; },
+    limit() { return this; },
+    then(resolve, reject) {
+      return (rejection ? Promise.reject(rejection) : Promise.resolve(result)).then(resolve, reject);
+    },
+  };
+  return query;
+}
+
+async function withCapturedErrors(callback) {
+  const calls = [], original = console.error;
+  console.error = (...args) => calls.push(args);
+  try { return { value: await callback(), calls }; }
+  finally { console.error = original; }
+}
+
+test("runtime mocks: getPublishedBookCategories handles taxonomy, fallback and thrown failures", async () => {
+  const source = await read("../catalog.ts");
+  const taxonomy = runtimeFunction(source, "getTaxonomyBookCategoryNames", {
+    logSupabaseError: (context, error) => console.error(context, { code: error.code, message: error.message }),
+    rootCategoryCounts: () => [],
+  });
+  const make = (client, taxonomyFn = taxonomy) => runtimeFunction(source, "getPublishedBookCategories", {
+    createSupabasePublicServerClient: client,
+    getTaxonomyBookCategoryNames: taxonomyFn,
+    logSupabaseError: (context, error) => console.error(context, { code: error.code, message: error.message }),
+  });
+  const taxonomyError = make(() => ({ from: (table) => mockQuery(
+    table === "categories" ? { data: null, error: { code: "42501", message: "denied" } } : { data: [], error: null }
+  ) }));
+  const a = await withCapturedErrors(() => taxonomyError());
+  assert.deepEqual(a.value, []);
+  assert.ok(a.calls.some(([context]) => context.includes("taxonomy categories")));
+  const fallbackError = make(() => ({ from: () => mockQuery({ data: null, error: { code: "57014", message: "timeout" } }) }), async () => []);
+  const b = await withCapturedErrors(() => fallbackError());
+  assert.deepEqual(b.value, []);
+  assert.ok(b.calls.some(([context]) => context.includes("fallback query")));
+  const rejected = make(() => { throw new Error("client unavailable"); }, async () => []);
+  const c = await withCapturedErrors(() => rejected());
+  assert.deepEqual(c.value, []);
+  assert.ok(c.calls.some(([context]) => context.includes("loader failed")));
+});
+
+test("runtime mocks: getActiveAffiliateLinkMap handles query errors and client rejection", async () => {
+  const source = await read("./affiliate-links.ts");
+  const make = (client) => runtimeFunction(source, "getActiveAffiliateLinkMap", {
+    createSupabasePublicServerClient: client,
+    logSupabaseError: (context, error) => console.error(context, { code: error.code, message: error.message }),
+    isValidExternalAffiliateUrl: () => true,
+  });
+  const a = await withCapturedErrors(() => make(() => ({ from: () => mockQuery({ data: null, error: { code: "42501", message: "denied" } }) }))(["book"]));
+  assert.deepEqual(a.value, {});
+  assert.ok(a.calls.some(([context]) => context.includes("query failed")));
+  const b = await withCapturedErrors(() => make(() => { throw new Error("client unavailable"); })(["book"]));
+  assert.deepEqual(b.value, {});
+  assert.ok(b.calls.some(([context]) => context.includes("loader failed")));
+});
+
+test("runtime mocks: getBookFacets logs each query error and rejection then returns empty facets", async () => {
+  const source = await read("../catalog.ts");
+  const empty = { authors: [], publishers: [], languages: [], brands: [], tags: [], collections: [] };
+  for (const failed of ["brands", "tags", "collections", "products"]) {
+    const fn = runtimeFunction(source, "getBookFacets", {
+      createSupabasePublicServerClient: () => ({ from: (table) => mockQuery(
+        table === failed ? { data: null, error: { code: "42501", message: "denied" } } : { data: [], error: null }
+      ) }),
+      logSupabaseError: (context, error) => console.error(context, { code: error.code, message: error.message }),
+    });
+    const result = await withCapturedErrors(() => fn());
+    assert.deepEqual(result.value, empty);
+    assert.ok(result.calls.length > 0, failed + " query error logged");
+  }
+  const rejected = runtimeFunction(source, "getBookFacets", {
+    createSupabasePublicServerClient: () => ({ from: () => mockQuery(null, new Error("timeout")) }),
+    logSupabaseError: (context, error) => console.error(context, { message: error.message }),
+  });
+  const result = await withCapturedErrors(() => rejected());
+  assert.deepEqual(result.value, empty);
+  assert.ok(result.calls.length > 0);
+});
+
+test("runtime mocks: getHomepageListings logs query error and rejection", async () => {
+  const source = await read("../merchandising.ts");
+  const make = (client) => runtimeFunction(source, "getHomepageListings", {
+    createSupabasePublicServerClient: client,
+    logSupabaseError: (context, error) => console.error(context, { code: error.code, message: error.message }),
+  });
+  const a = await withCapturedErrors(() => make(() => ({ from: (table) => mockQuery(
+    table === "collections" ? { data: null, error: { code: "42501", message: "denied" } } : { data: [], error: null }
+  ) }))());
+  assert.deepEqual(a.value, []);
+  assert.ok(a.calls.some(([context]) => context.includes("collections query failed")));
+  const b = await withCapturedErrors(() => make(() => { throw new Error("timeout"); })());
+  assert.deepEqual(b.value, []);
+  assert.ok(b.calls.some(([context]) => context.includes("loader failed")));
+});
+
+test("runtime logger emits only context, code/status and message", async () => {
+  const source = await read("./error-logging.ts");
+  const fn = runtimeFunction(source, "logSupabaseError", {});
+  const result = await withCapturedErrors(() => fn("safe context", {
+    code: "42501", status: 401, message: "denied", secret: "DO_NOT_LOG", key: "DO_NOT_LOG",
+    response: { headers: { authorization: "DO_NOT_LOG" }, body: "DO_NOT_LOG" },
+  }));
+  assert.deepEqual(result.calls, [["safe context", { code: "42501", status: 401, message: "denied" }]]);
+  assert.doesNotMatch(JSON.stringify(result.calls), /DO_NOT_LOG|authorization/);
+});
