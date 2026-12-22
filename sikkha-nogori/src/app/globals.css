@@ -70,6 +70,10 @@ body:has([data-admin-route]) .whatsapp-float {
 }
 .site-footer-slot { margin-top: auto; }
 
+.site-header-slot {
+  display: contents;
+}
+
 /* Unified navy/blue admin palette. Scoped so the public storefront keeps its own colors. */
 [data-admin-route] .bg-emerald-50 { background-color: #eff4ff !important; }
 [data-admin-route] .bg-emerald-100 { background-color: #dce7ff !important; }

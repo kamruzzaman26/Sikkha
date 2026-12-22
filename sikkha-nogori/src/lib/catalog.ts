@@ -3,6 +3,7 @@ import "server-only";
 import { createSupabasePublicServerClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { getCategorySlug, type Book } from "@/lib/books";
 import { collectCategoryIds, rootCategoryCounts } from "@/lib/category-tree.mjs";
+import { logSupabaseError } from "@/lib/supabase/error-logging";
 
 export type CatalogProduct = {
   id: string;
@@ -463,6 +464,20 @@ export async function getBookFacets(): Promise<BookFacets> {
       supabase.from("tags").select("name, slug").eq("is_active", true).order("name").limit(100),
       supabase.from("collections").select("name, slug").order("sort_order").limit(50),
     ]);
+    const facetResults = [
+      ["Homepage book brand facets query failed.", brandRows.error],
+      ["Homepage book tag facets query failed.", tagRows.error],
+      ["Homepage book collection facets query failed.", collectionRows.error],
+    ] as const;
+    let hasFacetError = false;
+    for (const [context, error] of facetResults) {
+      if (error) {
+        hasFacetError = true;
+        logSupabaseError(context, error);
+      }
+    }
+    if (hasFacetError) return empty;
+
     const toOptions = (rows: { data: unknown }): FacetOption[] =>
       ((rows.data ?? []) as Array<{ name: string; slug: string }>).map((row) => ({ label: row.name, value: row.slug }));
     const { data, error } = await supabase
@@ -470,10 +485,15 @@ export async function getBookFacets(): Promise<BookFacets> {
       .select("author, publisher, language")
       .eq("product_type", "book")
       .eq("status", "published")
-    .eq("is_published", true)
+      .eq("is_published", true)
       .is("archived_at", null)
       .limit(5000);
-    if (error || !data) return empty;
+    if (error) {
+      logSupabaseError("Homepage book product facets query failed.", error);
+      return empty;
+    }
+    if (!data) return empty;
+
     const rank = (values: unknown[]) => {
       const counts = new Map<string, number>();
       for (const value of values) {
@@ -493,7 +513,8 @@ export async function getBookFacets(): Promise<BookFacets> {
       tags: toOptions(tagRows),
       collections: toOptions(collectionRows),
     };
-  } catch {
+  } catch (error) {
+    logSupabaseError("Homepage book facets loader failed.", error);
     return empty;
   }
 }
@@ -801,12 +822,21 @@ async function getTaxonomyBookCategoryNames(
       .select("id")
       .eq("product_type", "book")
       .eq("status", "published")
-    .eq("is_published", true)
+      .eq("is_published", true)
       .is("archived_at", null)
       .not("commerce_mode", "is", null)
       .limit(5000),
   ]);
 
+  if (categoriesResult.error) {
+    logSupabaseError("Homepage book taxonomy categories query failed.", categoriesResult.error);
+  }
+  if (linksResult.error) {
+    logSupabaseError("Homepage book taxonomy links query failed.", linksResult.error);
+  }
+  if (productsResult.error) {
+    logSupabaseError("Homepage book taxonomy products query failed.", productsResult.error);
+  }
   if (
     categoriesResult.error ||
     linksResult.error ||
@@ -823,37 +853,36 @@ async function getTaxonomyBookCategoryNames(
   return rootCategoryCounts(categoriesResult.data, links).map(({ name }) => name);
 }
 
-export async function getPublishedBookCategories(): Promise<string[] | null> {
-  const supabase = createSupabasePublicServerClient();
-  const taxonomyNames = await getTaxonomyBookCategoryNames(supabase);
-  if (taxonomyNames.length > 0) {
-    return taxonomyNames;
-  }
-
-  const { data, error } = await supabase
-    .from("products")
-    .select("category")
-    .eq("product_type", "book")
-    .eq("status", "published")
-    .eq("is_published", true)
-    .is("archived_at", null)
-    .not("commerce_mode", "is", null)
-    .not("category", "is", null)
-    .order("category")
-    .limit(1000);
-
-  if (error) {
-    if (isMissingCatalogSchema(error)) {
-      console.error(
-        "Product-management migration is missing from the configured database.",
-        error,
-      );
-      return null;
+export async function getPublishedBookCategories(): Promise<string[]> {
+  try {
+    const supabase = createSupabasePublicServerClient();
+    const taxonomyNames = await getTaxonomyBookCategoryNames(supabase);
+    if (taxonomyNames.length > 0) {
+      return taxonomyNames;
     }
-    throw new Error("Unable to load book categories.", { cause: error });
-  }
 
-  return [...new Set(data.map(({ category }) => category).filter(Boolean))];
+    const { data, error } = await supabase
+      .from("products")
+      .select("category")
+      .eq("product_type", "book")
+      .eq("status", "published")
+      .eq("is_published", true)
+      .is("archived_at", null)
+      .not("commerce_mode", "is", null)
+      .not("category", "is", null)
+      .order("category")
+      .limit(1000);
+
+    if (error) {
+      logSupabaseError("Homepage book categories fallback query failed.", error);
+      return [];
+    }
+
+    return [...new Set((data ?? []).map(({ category }) => category).filter(Boolean))];
+  } catch (error) {
+    logSupabaseError("Homepage book categories loader failed.", error);
+    return [];
+  }
 }
 
 export async function getPublishedWishlistProducts(): Promise<

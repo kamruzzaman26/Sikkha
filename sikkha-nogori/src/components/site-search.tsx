@@ -79,13 +79,10 @@ export function SiteSearch() {
   }
 
   return (
-    <div ref={rootRef} className="relative order-3 w-full lg:order-none lg:min-w-0 lg:flex-1">
+    <div ref={rootRef} className="relative w-full min-w-0 lg:min-w-0 lg:flex-1">
       <form action="/search" method="get" role="search">
         <label className="sr-only" htmlFor="site-search">বই, লেখক বা প্রকাশনীর নাম লিখুন</label>
-        <div className="flex min-h-11 rounded-xl border border-slate-200 bg-[#f8faf9] p-1 transition focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-100">
-          <span aria-hidden="true" className="flex items-center pl-2.5 text-slate-500">
-            <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
-          </span>
+        <div className="flex min-h-11 min-w-0 items-center rounded-full border-2 border-emerald-700 bg-white p-1 transition focus-within:ring-2 focus-within:ring-emerald-200">
           <input
             id="site-search"
             name="q"
@@ -99,13 +96,10 @@ export function SiteSearch() {
             aria-autocomplete="list"
             aria-expanded={open && suggestions.length > 0}
             aria-controls="book-search-suggestions"
-            placeholder="বইয়ের নাম, লেখক বা কোর্স লিখুন"
-            className="min-w-0 flex-1 bg-transparent px-2 text-sm text-slate-800 outline-none placeholder:text-slate-500"
+            placeholder="বই, লেখক বা কোর্স খুঁজুন"
+            className="min-w-0 flex-1 bg-transparent pl-3.5 pr-2 text-sm text-slate-800 outline-none placeholder:text-slate-500"
           />
-          <button type="submit" aria-label="Search" className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-[#006b4f] px-3 text-sm font-bold text-white transition hover:bg-[#005640] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
-            <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
-            <span className="hidden sm:inline">Search</span>
-          </button>
+          <button type="submit" aria-label="Search" className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-full bg-emerald-800 px-3.5 text-sm font-semibold text-white transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">খুঁজুন</button>
         </div>
       </form>
 
