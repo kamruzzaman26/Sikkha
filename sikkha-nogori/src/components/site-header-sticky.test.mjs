@@ -16,9 +16,14 @@ test("site header slot preserves sticky header and admin hiding", async () => {
 
   assert.match(search, /rounded-full border-2 border-emerald-700 bg-white p-1/);
   assert.match(search, /focus-within:ring-2 focus-within:ring-emerald-200/);
-  assert.match(search, /aria-label="Search"[^>]*>খুঁজুন<\\/button>/);
-  assert.match(search, /placeholder="বই, লেখক বা কোর্স খুঁজুন"/);
+  assert.ok(search.includes('aria-label="Search"'));
+  assert.ok(search.includes('>খুঁজুন</button>'));
+  assert.ok(search.includes('placeholder="বই, লেখক বা কোর্স খুঁজুন"'));
   assert.doesNotMatch(search, /<svg/);
-  assert.match(header, /<div className="mx-auto flex h-14[^"]*lg:hidden">[\\s\\S]*?href="\\/cart"[^>]*aria-label="কার্ট"[\\s\\S]*?<CartCount \\/>/);
-  assert.match(header, /className="flex min-h-14[^"]*lg:hidden"[\\s\\S]*?href="\\/wishlist"/);
+  assert.ok(header.includes('className="mx-auto flex h-14 max-w-7xl min-w-0 items-center gap-1 px-2 sm:px-4 lg:hidden"'));
+  assert.ok(header.includes('href="/cart" aria-label="কার্ট"'));
+  assert.ok(header.includes('<Icon name="cart" /><CartCount />'));
+  assert.ok(header.includes('className="flex min-h-14 items-center justify-between gap-2 border-b border-emerald-100 bg-white px-3 lg:hidden"'));
+  assert.ok(header.includes('href="/wishlist" aria-label="Wishlist"'));
+  assert.ok(header.includes('sticky top-0 z-30'));
 });
