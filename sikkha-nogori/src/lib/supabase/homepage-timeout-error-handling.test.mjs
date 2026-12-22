@@ -257,6 +257,8 @@ test("runtime mocks: getHomepageListings logs query error and rejection", async 
   const make = (client, calls) => runtimeFunction(source, "getHomepageListings", {
     createSupabasePublicServerClient: client,
     logSupabaseError: (context, error) => calls.push([context, error]),
+    collectionSelect: "id, name, slug, description, cover_image_url, kind, rule",
+    listSelect: "id, title, slug, description, cover_image_url",
   });
   const queryCalls = [];
   const a = await make(() => ({ from: (table) => mockQuery(
