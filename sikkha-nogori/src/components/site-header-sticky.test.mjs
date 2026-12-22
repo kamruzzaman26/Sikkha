@@ -26,4 +26,5 @@ test("site header slot preserves sticky header and admin hiding", async () => {
   assert.ok(header.includes('className="flex min-h-14 items-center justify-between gap-2 border-b border-emerald-100 bg-white px-3 lg:hidden"'));
   assert.ok(header.includes('href="/wishlist" aria-label="Wishlist"'));
   assert.ok(header.includes('sticky top-0 z-30'));
+  assert.ok(header.includes('hidden bg-amber-100 px-4 py-2 text-center text-[13px] font-semibold text-amber-950 lg:block'));
 });
