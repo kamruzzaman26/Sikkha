@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createSupabasePublicServerClient } from "@/lib/supabase/server";
+import { logSupabaseError } from "@/lib/supabase/error-logging";
 
 export function isValidExternalAffiliateUrl(value: string): boolean {
   try { const url = new URL(value); return url.protocol === "https:" && !url.username && !url.password && !url.port && !["sikkha-nogori.vercel.app", "sikkha-nogori-kamruzzaman1.vercel.app", "sikkha-nogori-git-main-kamruzzaman1.vercel.app"].includes(url.hostname.toLowerCase()); } catch { return false; }
@@ -49,26 +50,31 @@ export async function getActiveAffiliateLinkMap(
     return {};
   }
 
-  const supabase = createSupabasePublicServerClient();
-  const { data, error } = await supabase
-    .from("affiliate_links")
-    .select("id, url, partner, products!inner(slug)")
-    .in("products.slug", productSlugs)
-    .eq("is_active", true)
-    .is("deleted_at", null)
-    .order("created_at", { ascending: false });
+  try {
+    const supabase = createSupabasePublicServerClient();
+    const { data, error } = await supabase
+      .from("affiliate_links")
+      .select("id, url, partner, products!inner(slug)")
+      .in("products.slug", productSlugs)
+      .eq("is_active", true)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false });
 
-  if (error) {
-    console.error("Unable to load affiliate links for the catalog.", error);
+    if (error) {
+      logSupabaseError("Homepage affiliate-link map query failed.", error);
+      return {};
+    }
+
+    const linkMap: Record<string, PublicAffiliateLink> = {};
+    for (const row of data ?? []) {
+      const product = Array.isArray(row.products) ? row.products[0] : row.products;
+      if (product && !linkMap[product.slug] && isValidExternalAffiliateUrl(row.url)) {
+        linkMap[product.slug] = { id: row.id, url: row.url, partner: row.partner };
+      }
+    }
+    return linkMap;
+  } catch (error) {
+    logSupabaseError("Homepage affiliate-link map loader failed.", error);
     return {};
   }
-
-  const linkMap: Record<string, PublicAffiliateLink> = {};
-  for (const row of data) {
-    const product = Array.isArray(row.products) ? row.products[0] : row.products;
-    if (product && !linkMap[product.slug] && isValidExternalAffiliateUrl(row.url)) {
-      linkMap[product.slug] = { id: row.id, url: row.url, partner: row.partner };
-    }
-  }
-  return linkMap;
 }
