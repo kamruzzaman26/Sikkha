@@ -296,7 +296,7 @@ export function SiteHeader({
       </div>
       <header className="sticky top-0 z-30 border-b border-emerald-100 bg-white/95 shadow-sm backdrop-blur">
         {topBar.announcement && (
-          <div className="bg-amber-100 px-4 py-2 text-center text-[13px] font-semibold text-amber-950">
+          <div className="hidden bg-amber-100 px-4 py-2 text-center text-[13px] font-semibold text-amber-950 lg:block">
             {topBar.announcementLink ? (
               <Link href={topBar.announcementLink} className="hover:underline">{topBar.announcement} →</Link>
             ) : (
