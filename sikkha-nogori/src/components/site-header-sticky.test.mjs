@@ -10,6 +10,6 @@ test("site header slot preserves sticky header and admin hiding", async () => {
   const header = await read("components/site-header.tsx");
 
   assert.match(css, /\.site-header-slot\s*\{\s*display:\s*contents;\s*\}/);
-  assert.match(css, /body:has\(\[data-admin-route\]\)\s*>\s*\.site-header-slot\s*\{\s*display:\s*none\s*!important;\s*\}/);
+  assert.match(css, /body:has\(\[data-admin-route\]\)\s*>\s*\.site-header-slot\s*,[\s\S]*?\{\s*display:\s*none\s*!important;\s*\}/);
   assert.match(header, /<header className="sticky top-0\b[^"]*">/);
 });
