@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { prepareBookImportCsv } from "@/lib/book-import-csv.mjs";
+import { buildCategoryPathIndex, resolveRowCategories } from "@/lib/import-category-resolution.mjs";
 import type { BookImportActionResult, BookImportRowResult, BookImportRowStatus } from "@/lib/book-import-types";
 import { requireAdmin } from "@/lib/supabase/admin";
 
@@ -62,6 +63,27 @@ async function validateRows(csvText: string, mode: "preview" | "commit"): Promis
   const partnerByHostname = new Map((partnerDomains ?? []).map(({partner,hostname}) => [hostname,partner]));
   const prepared = prepareBookImportCsv(csvText, partnerByHostname);
   if (prepared.error) return { error: prepared.error, rows: [] };
+
+  // Accept leaf names or partial paths and map them to the live full path, so categories
+  // added in the admin work immediately; unknown names are reported by name.
+  const { data: categoryRows, error: categoriesError } = await supabase
+    .from("categories").select("id, parent_id, name, category_group, is_active").limit(5000);
+  if (categoriesError || !categoryRows) {
+    console.error("Unable to load categories for import resolution; using strict paths.", categoriesError);
+  } else {
+    const categoryIndex = buildCategoryPathIndex(categoryRows);
+    for (const row of prepared.rows) {
+      if (row.status !== "ready") continue;
+      const resolution = resolveRowCategories(categoryIndex, row.productType, row.categories, row.primaryCategory);
+      if (resolution.reasons.length) {
+        row.status = "invalid";
+        row.reasons.push(...resolution.reasons);
+      } else {
+        row.categories = resolution.categories;
+        row.primaryCategory = resolution.primaryCategory;
+      }
+    }
+  }
 
   const resultRows: BookImportRowResult[] = prepared.rows.map((row) => ({
     rowNumber: row.rowNumber, bookName: row.productName, affiliateUrl: row.affiliateUrl,
