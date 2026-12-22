@@ -305,7 +305,7 @@ export function SiteHeader({
           </div>
         )}
         {/* Slim top bar (desktop): only links to pages that exist; no unverified claims. */}
-        <div className="hidden min-w-0 bg-emerald-800 text-[11px] text-white sm:block">
+        <div className="hidden min-w-0 bg-emerald-800 text-[11px] text-white lg:block">
           <div className="mx-auto flex max-w-7xl min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-6 py-1 lg:px-8">
             <span className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 font-medium text-emerald-50">
               {topBar.helpline && (
